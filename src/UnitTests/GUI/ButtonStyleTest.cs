@@ -9,6 +9,7 @@
 using System.Drawing;
 using System.Linq;
 using AwesomeAssertions;
+using OmegaEngine.Foundation.Light;
 using OmegaGUI.Model;
 using OmegaGUI.Render;
 using Xunit;

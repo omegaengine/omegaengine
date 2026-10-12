@@ -24,11 +24,11 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Numerics;
 using FrameOfReference.World;
 using OmegaEngine.Graphics.Renderables;
 using OmegaEngine.Graphics.VertexDecl;
-using SlimDX;
-using SlimDX.Direct3D9;
+using Vortice.Direct3D9;
 using Water = AlphaFramework.World.Positionables.Water;
 
 namespace FrameOfReference.Presentation;

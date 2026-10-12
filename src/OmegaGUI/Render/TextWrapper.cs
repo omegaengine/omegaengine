@@ -17,7 +17,7 @@ namespace OmegaGUI.Render;
 /// Wraps text to a maximum width by inserting line breaks between words.
 /// </summary>
 /// <remarks>
-/// Replaces <see cref="SlimDX.Direct3D9.DrawTextFormat.WordBreak"/>, which also breaks between words and punctuation, inside contractions and inside decimal numbers.
+/// Replaces <see cref="OmegaEngine.D3DX.DrawTextFormat.WordBreak"/>, which also breaks between words and punctuation, inside contractions and inside decimal numbers.
 /// Does not support scripts that do not separate words with spaces (e.g., Chinese, Japanese and Thai).
 /// </remarks>
 internal static class TextWrapper

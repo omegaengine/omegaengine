@@ -23,7 +23,7 @@
 using AlphaFramework.World.Components;
 using AlphaFramework.World.Paths;
 using AwesomeAssertions;
-using SlimDX;
+using System.Numerics;
 using Xunit;
 
 namespace FrameOfReference.World.Positionables;

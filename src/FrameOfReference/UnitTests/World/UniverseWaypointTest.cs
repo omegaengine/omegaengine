@@ -6,7 +6,7 @@ using AwesomeAssertions;
 using FrameOfReference.World.Positionables;
 using FrameOfReference.World.Templates;
 using NanoByte.Common.Storage;
-using SlimDX;
+using System.Numerics;
 using Xunit;
 
 namespace FrameOfReference.World;

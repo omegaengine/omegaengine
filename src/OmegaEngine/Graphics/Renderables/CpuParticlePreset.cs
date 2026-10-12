@@ -12,7 +12,9 @@ using System.IO;
 using System.Xml.Serialization;
 using NanoByte.Common.Storage;
 using OmegaEngine.Foundation.Storage;
-using SlimDX;
+using System.Numerics;
+using OmegaEngine.Foundation.Geometry;
+using Vortice.Mathematics;
 
 namespace OmegaEngine.Graphics.Renderables;
 
@@ -181,7 +183,7 @@ public record CpuParticlePreset
 
             return new(
                 // Gravity moves the spawn area along a straight line
-                center: gravity > 0 ? Gravity / gravity * (drift / 2) : new(),
+                center: VectorMath.NormalizeOrZero(Gravity) * (drift / 2),
                 // Everything else may move or extend particles in any direction
                 radius: drift / 2 + SpawnRadius + EmitterRepelRange + firstRepel + secondRepel + randomDistance + MaxParticleRadius);
         }

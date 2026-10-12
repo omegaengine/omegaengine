@@ -16,7 +16,10 @@ using OmegaEngine.Foundation.Light;
 using OmegaEngine.Graphics.Cameras;
 using OmegaEngine.Graphics.LightSources;
 using OmegaEngine.Graphics.Shaders;
-using SlimDX;
+using System.Numerics;
+using Vortice.Mathematics;
+using Color = System.Drawing.Color;
+using Vortice.Direct3D9;
 
 namespace OmegaEngine.Graphics.Renderables;
 
@@ -242,7 +245,7 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// <summary>A cached delegate for <see cref="MarkRenderTransformDirty"/>, so that per-frame camera effect updates don't allocate one per call.</summary>
     private Action MarkRenderDirty => field ??= MarkRenderTransformDirty;
 
-    private Matrix _billboardRotation = Matrix.Identity;
+    private Matrix4x4 _billboardRotation = Matrix4x4.Identity;
     private double _distanceCompressionScaling = 1;
     private DoubleVector3 _distanceCompressionCenter;
     private float _minScreenSizeScaling = 1;
@@ -251,7 +254,7 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// A transformation matrix that is to be applied before the normal world transform occurs - useful for correcting off-center meshes
     /// </summary>
     [Browsable(false)]
-    public Matrix PreTransform { get; set => value.To(ref field, MarkPlaced); } = Matrix.Identity;
+    public Matrix4x4 PreTransform { get; set => value.To(ref field, MarkPlaced); } = Matrix4x4.Identity;
 
     /// <summary>
     /// Scaling to be performed before rendering
@@ -358,9 +361,9 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// <summary>
     /// The transform from this body's entity space into its parent's, without <see cref="Position"/>.
     /// </summary>
-    private Matrix LocalOrientation => PreTransform * Matrix.Scaling(Scale) * Matrix.RotationQuaternion(Rotation);
+    private Matrix4x4 LocalOrientation => PreTransform * Matrix4x4.CreateScale(Scale) * Matrix4x4.CreateFromQuaternion(Rotation);
 
-    private Matrix _physicalTransform = Matrix.Identity;
+    private Matrix4x4 _physicalTransform = Matrix4x4.Identity;
 
     // The absolute world space positions of the body's pivot and of the origin of its entity space (which PreTransform may move away from the pivot)
     private DoubleVector3 _worldPosition, _worldOrigin;
@@ -445,7 +448,7 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
         orientation.M41 = orientation.M42 = orientation.M43 = 0;
 
         // Subtract in double precision, so the ray stays precise even far away from the world origin
-        return TransformRay(new((Vector3)(origin - _worldOrigin), direction), Matrix.Invert(orientation));
+        return TransformRay(new((Vector3)(origin - _worldOrigin), direction), VectorMath.Invert(orientation));
     }
 
     /// <summary>
@@ -466,13 +469,13 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
             var pulledInPosition = _worldPosition + (_distanceCompressionCenter - _worldPosition) * (1 - _distanceCompressionScaling);
             RenderTransformCached =
                 FloatingTransformCached
-              * Matrix.Translation(-_floatingPositionCached)
-              * Matrix.Scaling(new((float)_distanceCompressionScaling))
-              * Matrix.Translation(this.ApplyFloatingOriginTo(pulledInPosition));
+              * Matrix4x4.CreateTranslation(-_floatingPositionCached)
+              * Matrix4x4.CreateScale(new Vector3((float)_distanceCompressionScaling))
+              * Matrix4x4.CreateTranslation(this.ApplyFloatingOriginTo(pulledInPosition));
         }
         else RenderTransformCached = FloatingTransformCached;
 
-        _inverseRenderTransform = Matrix.Invert(RenderTransformCached);
+        _inverseRenderTransform = VectorMath.Invert(RenderTransformCached);
         _floatingBoundingSphere = BoundingSphere?.Transform(FloatingTransformCached);
         _floatingBoundingBox = BoundingBox?.Transform(FloatingTransformCached);
 
@@ -484,17 +487,17 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// Applies minimum screen size scaling and billboarding to the <paramref name="physicalTransform"/>.
     /// </summary>
     /// <remarks>These apply to leaves only, so they never distort a body's descendants.</remarks>
-    private Matrix ApplyLeafEffects(Matrix physicalTransform)
+    private Matrix4x4 ApplyLeafEffects(Matrix4x4 physicalTransform)
     {
         if (ChildCollection.Count != 0 || (_minScreenSizeScaling == 1 && _billboardRotation.IsIdentity)) return physicalTransform;
 
         // Peel the body's own floating position off the physical transform, apply the camera effects around it and put it back on
         var floatingPosition = this.ApplyFloatingOriginTo(_worldPosition);
         return physicalTransform
-             * Matrix.Translation(-floatingPosition)
-             * Matrix.Scaling(new(_minScreenSizeScaling))
+             * Matrix4x4.CreateTranslation(-floatingPosition)
+             * Matrix4x4.CreateScale(new Vector3(_minScreenSizeScaling))
              * _billboardRotation
-             * Matrix.Translation(floatingPosition);
+             * Matrix4x4.CreateTranslation(floatingPosition);
     }
 
     /// <summary>
@@ -522,7 +525,7 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// <summary>
     /// The cached value of <see cref="RenderTransform"/>, without ensuring it is up-to-date.
     /// </summary>
-    protected Matrix RenderTransformCached { get; private set; }
+    protected Matrix4x4 RenderTransformCached { get; private set; }
 
     /// <summary>
     /// Transforms from entity space into floating space, with minimum screen size scaling and billboarding but without distance compression.
@@ -532,13 +535,13 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// <para>Distance compression scales uniformly around the camera, which leaves the view frustum, the apparent size and any ray starting at the camera unchanged. So this suffices for culling and picking against what is rendered, while keeping bodies at their true distances for lighting and shadows.</para>
     /// <para>Cached value, without ensuring it is up-to-date.</para>
     /// </remarks>
-    protected Matrix FloatingTransformCached { get; private set; }
+    protected Matrix4x4 FloatingTransformCached { get; private set; }
 
     /// <summary>
     /// Transforms from entity space into floating space, composed purely from the hierarchy's transforms.
     /// </summary>
     /// <remarks>Unlike <see cref="FloatingTransformCached"/> and <see cref="RenderTransform"/> this carries no billboarding, distance compression or minimum screen size scaling. Its translation is relative to the floating origin.</remarks>
-    protected Matrix PhysicalTransform
+    protected Matrix4x4 PhysicalTransform
     {
         get
         {
@@ -551,7 +554,7 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// Transforms from entity space into render space, i.e. floating space with all per-view camera effects applied: minimum screen size scaling, billboarding and distance compression.
     /// </summary>
     /// <remarks>The world matrix the body is drawn with. Constantly changes based on the values set for <see cref="IFloatingOriginAware.FloatingOrigin"/>.</remarks>
-    internal Matrix RenderTransform
+    internal Matrix4x4 RenderTransform
     {
         get
         {
@@ -560,13 +563,13 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
         }
     }
 
-    private Matrix _inverseRenderTransform;
+    private Matrix4x4 _inverseRenderTransform;
 
     /// <summary>
     /// The inverse of <see cref="RenderTransform"/>, transforming from render space into entity space.
     /// </summary>
     /// <remarks>Constantly changes based on the values set for <see cref="IFloatingOriginAware.FloatingOrigin"/>.</remarks>
-    internal Matrix InverseRenderTransform
+    internal Matrix4x4 InverseRenderTransform
     {
         get
         {
@@ -679,8 +682,8 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
             cullable &= child._subtreeCullable;
 
             var position = (Vector3)child.Position;
-            if (child.TransformSubtreeSphere(child.LocalOrientation * Matrix.Translation(position), position) is {} childSphere)
-                sphere = sphere is {} ownSphere ? SlimDX.BoundingSphere.Merge(ownSphere, childSphere) : childSphere;
+            if (child.TransformSubtreeSphere(child.LocalOrientation * Matrix4x4.CreateTranslation(position), position) is {} childSphere)
+                sphere = sphere is {} ownSphere ? Vortice.Mathematics.BoundingSphere.CreateMerged(ownSphere, childSphere) : childSphere;
         }
 
         _subtreeCullable = cullable;
@@ -706,7 +709,7 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
         if (BoundingSphere == null && BoundingBox == null) return false;
 
         // Fill in a missing sphere from the box, so it does not disable culling for the entire subtree
-        sphere = BoundingSphere ?? SlimDX.BoundingSphere.FromBox(BoundingBox!.Value);
+        sphere = BoundingSphere ?? Vortice.Mathematics.BoundingSphere.CreateFromBoundingBox(BoundingBox!.Value);
         return true;
     }
 
@@ -715,7 +718,7 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// </summary>
     /// <param name="transform">The transform from entity space into the target space.</param>
     /// <param name="pivot">The position of this body in the target space, which <see cref="Billboard"/> turns it around. Applies to leaves only.</param>
-    private BoundingSphere? TransformSubtreeSphere(Matrix transform, Vector3 pivot)
+    private BoundingSphere? TransformSubtreeSphere(Matrix4x4 transform, Vector3 pivot)
     {
         var sphere = _entitySubtreeSphere?.Transform(transform);
         return sphere is {} value && Billboard != BillboardMode.None && ChildCollection.Count == 0
@@ -795,7 +798,7 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
             {
                 BillboardMode.Spherical => camera.SphericalBillboard,
                 BillboardMode.Cylindrical => camera.CylindricalBillboard,
-                _ => Matrix.Identity
+                _ => Matrix4x4.Identity
             }).To(ref _billboardRotation, MarkRenderDirty);
         }
 
@@ -970,7 +973,7 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
             else
             { // Simulate a plain colored surface by using emissive lighting
                 Engine.State.FfpLighting = true;
-                Engine.Device.Material = new() {Emissive = material.Diffuse.SrgbToLinear()};
+                Engine.Device.SetMaterial(new Material9 {Emissive = material.Diffuse.SrgbToLinear().ToColorvalue()});
             }
 
             render();
@@ -982,7 +985,7 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
         using (new ProfilerEvent("Surface effect: Glow"))
         {
             Engine.State.FfpLighting = true;
-            Engine.Device.Material = new() {Emissive = material.Glow.SrgbToLinear()};
+            Engine.Device.SetMaterial(new Material9 {Emissive = material.Glow.SrgbToLinear().ToColorvalue()});
 
             if (material.Glow.EqualsIgnoreAlpha(Color.Black) && material.GlowMap == null
              && Alpha is EngineState.AlphaChannel or EngineState.BinaryAlphaChannel)
@@ -1012,21 +1015,21 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
         using (new ProfilerEvent("Surface effect: Fixed-function"))
         {
             Engine.State.FfpLighting = true;
-            Engine.Device.Material = material.ToD3DMaterial();
+            Engine.Device.SetMaterial(material.ToD3DMaterial());
 
             int lightCounter = 0;
             foreach (var light in lights)
             {
-                if (lightCounter >= Engine.Device.Capabilities.MaxActiveLights) break;
+                if (lightCounter >= Engine.DeviceCapabilities.MaxActiveLights) break;
                 Engine.Device.SetLight(lightCounter, light.ToFfpLight());
-                Engine.Device.EnableLight(lightCounter, true);
+                Engine.Device.LightEnable(lightCounter, true);
                 lightCounter++;
             }
 
             render();
 
             for (int i = 0; i < lightCounter; i++)
-                Engine.Device.EnableLight(i, false);
+                Engine.Device.LightEnable(i, false);
         }
     }
 
@@ -1051,7 +1054,7 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
             // Render a flat black surface and let fog fade it to white towards the far clip plane,
             // turning the near-black/far-white fog gradient into a grayscale depth visualization
             Engine.State.FfpLighting = true;
-            Engine.Device.Material = new() {Emissive = Color.Black};
+            Engine.Device.SetMaterial(new Material9 {Emissive = Color.Black.ToColor4().ToColorvalue()});
             Engine.State.SetTexture(null);
 
             bool fog = Engine.State.Fog;
@@ -1101,8 +1104,8 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// <param name="distanceCompressionStart">The <see cref="Scene.DistanceCompressionStart"/>; <c>null</c> to disable distance compression.</param>
     /// <returns><c>true</c> if the object is visible.</returns>
     /// <remarks>Only checks this body itself. A <see cref="View"/> additionally skips the entire subtree of a body that is hidden (<see cref="Renderable.Visible"/>) or fails <see cref="SubtreeInFrustum"/>, without calling this for any of its descendants.</remarks>
-    /// <seealso cref="Cameras.Camera.InFrustum(SlimDX.BoundingSphere,bool)"/>
-    /// <seealso cref="Cameras.Camera.InFrustum(SlimDX.BoundingBox,bool)"/>
+    /// <seealso cref="Cameras.Camera.InFrustum(BoundingSphere,bool)"/>
+    /// <seealso cref="Cameras.Camera.InFrustum(BoundingBox,bool)"/>
     internal bool IsVisible(Camera camera, float? distanceCompressionStart = null)
     {
         #region Sanity checks
@@ -1229,11 +1232,11 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     private bool IntersectsBounding(Ray ray)
     {
         // The sphere test relies on a unit length direction
-        ray.Direction = Vector3.Normalize(ray.Direction);
+        ray = new(ray.Position, Vector3.Normalize(ray.Direction));
 
-        if (BoundingSphere is {} sphere && !SlimDX.BoundingSphere.Intersects(sphere, ray, out float _))
+        if (BoundingSphere is {} sphere && sphere.Intersects(ray) is null)
             return false;
-        if (BoundingBox is {} box && !SlimDX.BoundingBox.Intersects(box, ray, out float _))
+        if (BoundingBox is {} box && box.Intersects(ray) is null)
             return false;
         return true;
     }
@@ -1241,8 +1244,8 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// <summary>
     /// Applies a transform to a ray, without normalizing its direction so that distances along it remain the same.
     /// </summary>
-    private static Ray TransformRay(Ray ray, Matrix matrix)
-        => new(Vector3.TransformCoordinate(ray.Position, matrix), Vector3.TransformNormal(ray.Direction, matrix));
+    private static Ray TransformRay(Ray ray, Matrix4x4 matrix)
+        => new(VectorMath.TransformCoordinate(ray.Position, matrix), Vector3.TransformNormal(ray.Direction, matrix));
     #endregion
 
     //--------------------//

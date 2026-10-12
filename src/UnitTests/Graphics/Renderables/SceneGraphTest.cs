@@ -11,7 +11,9 @@ using System.Drawing;
 using AwesomeAssertions;
 using OmegaEngine.Foundation.Geometry;
 using OmegaEngine.Graphics.Cameras;
-using SlimDX;
+using System.Numerics;
+using Vortice.Mathematics;
+using Size = System.Drawing.Size;
 using Xunit;
 
 namespace OmegaEngine.Graphics.Renderables;
@@ -67,7 +69,7 @@ public class SceneGraphTest
     [Fact]
     public void ChildPositionIsRotatedByItsParent()
     {
-        using var parent = new Pivot {Rotation = Quaternion.RotationYawPitchRoll((float)(Math.PI / 2), 0, 0)};
+        using var parent = new Pivot {Rotation = Quaternion.CreateFromYawPitchRoll((float)(Math.PI / 2), 0, 0)};
         using var child = new Pivot {Position = new(1, 0, 0)};
         parent.Children.Add(child);
 
@@ -184,7 +186,7 @@ public class SceneGraphTest
         using var parent = new Pivot
         {
             Position = new(10, 0, 0),
-            Rotation = Quaternion.RotationYawPitchRoll((float)(Math.PI / 2), 0, 0)
+            Rotation = Quaternion.CreateFromYawPitchRoll((float)(Math.PI / 2), 0, 0)
         };
 
         // A 90° yaw turns the parent's +X axis into the world's -Z axis
@@ -291,7 +293,7 @@ public class SceneGraphTest
     public void SubtreeBoundsFollowTheRoot()
     {
         using var root = new Pivot();
-        using var middle = new Pivot {Position = new(0, 5, 0), Rotation = Quaternion.RotationYawPitchRoll(1, 0.5f, 0), Scale = new(2, 2, 2)};
+        using var middle = new Pivot {Position = new(0, 5, 0), Rotation = Quaternion.CreateFromYawPitchRoll(1, 0.5f, 0), Scale = new(2, 2, 2)};
         using var leaf = new Probe(center: new(0, 0, 4)) {Position = new(20, 0, 0)};
         root.Children.Add(middle);
         middle.Children.Add(leaf);
@@ -303,7 +305,7 @@ public class SceneGraphTest
         root.Position = new(1000, 0, 0);
         ShouldEncloseTightly();
 
-        root.Rotation = Quaternion.RotationYawPitchRoll(0, 0, 2);
+        root.Rotation = Quaternion.CreateFromYawPitchRoll(0, 0, 2);
         ShouldEncloseTightly();
 
         root.SetFloatingOrigin(new DoubleVector3(900, -50, 0));
@@ -333,7 +335,7 @@ public class SceneGraphTest
         leaf.Position = new(0, 50, 0);
         ShouldEnclose(root, leaf.FloatingBoundingSphere!.Value);
 
-        middle.Rotation = Quaternion.RotationYawPitchRoll(0, 0, 1);
+        middle.Rotation = Quaternion.CreateFromYawPitchRoll(0, 0, 1);
         ShouldEnclose(root, leaf.FloatingBoundingSphere!.Value);
     }
 
@@ -341,7 +343,7 @@ public class SceneGraphTest
     public void SubtreeBoundsCoverScaledAndShearedDescendants()
     {
         using var root = new Pivot {Position = new(10, 0, 0), Scale = new(1, 3, 1)};
-        using var leaf = new Probe(center: new(2, 0, 0)) {Position = new(5, 0, 0), Rotation = Quaternion.RotationYawPitchRoll(0, 0, 1)};
+        using var leaf = new Probe(center: new(2, 0, 0)) {Position = new(5, 0, 0), Rotation = Quaternion.CreateFromYawPitchRoll(0, 0, 1)};
         root.Children.Add(leaf);
         ShouldEncloseSurface();
 
@@ -367,7 +369,7 @@ public class SceneGraphTest
     public void ShearedSubtreeWithVisibleChildIsNotCulled()
     {
         using var root = new Pivot {Scale = new(1, 3, 1)};
-        using var middle = new Pivot {Rotation = Quaternion.RotationYawPitchRoll(0, 0, (float)(Math.PI / 4))};
+        using var middle = new Pivot {Rotation = Quaternion.CreateFromYawPitchRoll(0, 0, (float)(Math.PI / 4))};
         float offset = 10 * (float)Math.Sqrt(0.5);
         using var top = new Probe {Position = new(offset, offset, 0)};
         using var bottom = new Probe {Position = new(-offset, -offset, 0)};

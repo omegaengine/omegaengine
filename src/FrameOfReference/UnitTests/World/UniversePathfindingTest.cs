@@ -27,7 +27,7 @@ using AwesomeAssertions;
 using FrameOfReference.World.Components;
 using FrameOfReference.World.Positionables;
 using FrameOfReference.World.Templates;
-using SlimDX;
+using System.Numerics;
 using Xunit;
 
 namespace FrameOfReference.World;
