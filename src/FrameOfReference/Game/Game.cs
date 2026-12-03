@@ -52,6 +52,9 @@ public class Game(Settings settings)
     [UsedImplicitly]
     public bool CanResume => _resumeSession != null;
 
+    [UsedImplicitly]
+    public Updater? Updater { get; set; }
+
     /// <inheritdoc/>
     protected override bool Initialize()
     {
@@ -187,6 +190,10 @@ public class Game(Settings settings)
     [LuaHide]
     public override void Run()
     {
+#if !DEBUG
+        Updater = Updater.Start(this);
+#endif
+
         MouseInputProvider.Scheme = MouseInputScheme.Planar;
         base.Run();
     }

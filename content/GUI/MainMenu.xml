@@ -4,6 +4,11 @@
   <ColorCaption A="128" R="96" G="128" B="255" />
   <ColorText A="255" R="255" G="255" B="255" />
   <OnShow>ResumeGame.Enabled = Game.CanResume</OnShow>
+  <OnUpdate>local new_version = Game.Updater and Game.Updater.NewVersion
+if new_version then
+  UpdateGame.Text = "Update " .. new_version
+  UpdateGame.Visible = true
+end</OnUpdate>
   <FontSize>30</FontSize>
   <Size Width="1024" Height="768" />
   <Shift X="0" Y="0" />
@@ -46,6 +51,13 @@ LoadDialog("Settings", {Modal = true})</OnClick>
     <Size Width="200" Height="50" />
     <AlignVertical>Center</AlignVertical>
     <OnClick>Game:Exit()</OnClick>
+  </Button>
+  <Button Name="UpdateGame" Visible="false" FontScale="0.8">
+    <Location X="30" Y="70" />
+    <Size Width="200" Height="40" />
+    <AlignHorizontal>FromRight</AlignHorizontal>
+    <AlignVertical>FromBottom</AlignVertical>
+    <OnClick>Game.Updater:Apply()</OnClick>
   </Button>
   <Label Name="Version" Text="[Version]">
     <Location X="30" Y="30" />

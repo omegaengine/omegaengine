@@ -54,6 +54,10 @@ public static class Program
         ErrorReportForm.SetupMonitoring(new Uri($"https://omegaengine.de/error-report/?app={Constants.AppNameShort}"));
 
 #if !DEBUG
+        // Give the previous instance a second to exit
+        for (int i = 0; i < 10 && WindowsMutex.Probe(Constants.AppName); i++)
+            System.Threading.Thread.Sleep(100);
+
         // Prevent multiple instances from running simultaneously
         WindowsMutex.Create(Constants.AppName, out bool alreadyRunning);
         if (alreadyRunning)
