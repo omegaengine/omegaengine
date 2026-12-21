@@ -2,7 +2,7 @@
 
 OmegaEngine is a general-purpose, light-weight, modular, gameplay-agnostic 3D graphics engine for .NET and DirectX 9. It is suitable for games as well as visualization projects.
 
-This repository also bundles **Frame of Reference** (`src/FrameOfReference`), the official sample game built on the engine. See [src/FrameOfReference/CLAUDE.md](src/FrameOfReference/CLAUDE.md) for it.
+This repository also bundles **Frame of Reference** (`src/FrameOfReference`), the official sample game built on the engine.
 
 ## Tech stack
 
@@ -51,7 +51,7 @@ The engine, GUI, and AlphaFramework layers ship as NuGet packages; Frame of Refe
   - `Presentation/`: `PresenterBase`/`GameBase` translate a World into renderable engine objects and drive the app lifecycle.
   - `Editor/`: AlphaEditor, reusable WinForms base (`MainFormBase`, undo `Tab`s, mod packaging) for building game editors.
   - `UnitTests/`: xUnit tests for AlphaFramework projects.
-- `FrameOfReference/`: the sample game (see `src/FrameOfReference/CLAUDE.md`).
+- `FrameOfReference/`: the sample game.
 
 ## Build & test
 
@@ -74,7 +74,7 @@ The engine, GUI, and AlphaFramework layers ship as NuGet packages; Frame of Refe
 
 ## Other directories
 
-- `content/`: runtime assets, partly bundled in the `OmegaEngine` NuGet, the rest for the sample game (see `content/CLAUDE.md`).
+- `content/`: runtime assets, partly bundled in the `OmegaEngine` NuGet, the rest for the sample game.
 - `shaders/`: HLSL shader source.
 - `templates/`: `OmegaEngine.Templates` project templates for scaffolding new engine-based projects.
 - `doc/`: source for the documentation site at <https://docs.omegaengine.de/>.

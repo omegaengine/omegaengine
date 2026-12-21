@@ -11,7 +11,7 @@ Assets are loaded at runtime; the Editor and game both read from this directory.
     - `texture.png`: terrain texture map.
     - `occlusion.png`: terrain self-shadowing occlusion angles.
   - `*Templates.xml`: config for classes of terrain, entities, etc. (`EntityTemplates.xml`, `TerrainTemplates.xml`).
-- `GUI/`: OmegaGUI dialog definitions and scripts (see `GUI/CLAUDE.md`).
+- `GUI/`: OmegaGUI dialog definitions and scripts.
 - `Graphics/` *(NuGet)*:
   - `CpuParticleSystem/*.xml`: `CpuParticlePreset` definitions for particle effects (e.g. `Fire.xml`, `Swarm.xml`).
   - `Shaders/*.fx`: HLSL effects compiled at runtime in variants selected by preprocessor defines (see `DynamicShader`). They cannot `#include` from `shaders/include/`.
