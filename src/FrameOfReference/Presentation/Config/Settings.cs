@@ -25,7 +25,6 @@ using System.IO;
 using System.Xml.Serialization;
 using AlphaFramework.Presentation.Config;
 using FrameOfReference.World;
-using NLua;
 using NanoByte.Common.Storage;
 using Locations = NanoByte.Common.Storage.Locations;
 
@@ -52,7 +51,6 @@ public sealed class Settings : SettingsBase
     /// Loads the current settings from an automatically located XML file
     /// </summary>
     /// <remarks>Any errors are logged and then ignored.</remarks>
-    [LuaMember(Name = "LoadSettings")]
     public static Settings LoadCurrent()
     {
         try
@@ -88,7 +86,6 @@ public sealed class Settings : SettingsBase
     /// Saves the current settings to an automatically located XML file
     /// </summary>
     /// <remarks>Any errors are logged and then ignored.</remarks>
-    [LuaMember(Name = "SaveSettings")]
     public static void SaveCurrent()
     {
         if (_current == null) return;

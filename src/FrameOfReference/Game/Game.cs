@@ -179,9 +179,6 @@ public class Game(Settings settings)
     {
         base.BindLua(lua);
 
-        LuaRegistrationHelper.TaggedStaticMethods(lua, typeof(Program));
-        LuaRegistrationHelper.TaggedStaticMethods(lua, typeof(Settings));
-
         lua["Game"] = this;
         _state?.BindLua(lua);
     }
