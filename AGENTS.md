@@ -42,7 +42,7 @@ The engine, GUI, and AlphaFramework layers ship as NuGet packages; Frame of Refe
   - `Graphics/`: `Cameras/`, `LightSources/`, `Renderables/` (scene-graph objects), `Shaders/`, `VertexDecl/`.
   - `Audio/`, `Input/`, `Assets/` (cached GPU/asset resources).
   - `DebugConsole`/`DebugForm` provide the in-engine debug overlay.
-- `UnitTests/`: xUnit tests for `OmegaEngine` and `OmegaEngine.Foundation`.
+- `UnitTests/`: xUnit tests for `OmegaEngine`, `OmegaEngine.Foundation` and `OmegaGUI`.
 - `OmegaGUI/`: XML-based GUI toolkit with embedded Lua scripting.
   - `Model/` is the serializable dialog model.
   - `Render/` draws it through the engine.

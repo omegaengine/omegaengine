@@ -395,4 +395,28 @@ public class FontNode
     public Font Font;
     public uint Height;
     public FontWeight Weight;
+
+    /// <summary>
+    /// The maximum number of entries in <see cref="_wrapCache"/>, to prevent dynamic text from growing it indefinitely
+    /// </summary>
+    private const int MaxWrapCacheSize = 512;
+
+    private readonly Dictionary<(string text, int maxWidth), string> _wrapCache = [];
+
+    /// <summary>
+    /// Inserts line breaks between words so that a text drawn with this font fits a maximum width
+    /// </summary>
+    public string WrapText(string text, int maxWidth)
+    {
+        if (string.IsNullOrEmpty(text)) return text;
+
+        if (!_wrapCache.TryGetValue((text, maxWidth), out string wrapped))
+        {
+            if (_wrapCache.Count >= MaxWrapCacheSize) _wrapCache.Clear();
+
+            wrapped = TextWrapper.Wrap(text, maxWidth, line => Font.MeasureString(null, line, DrawTextFormat.SingleLine | DrawTextFormat.ExpandTabs).Width);
+            _wrapCache.Add((text, maxWidth), wrapped);
+        }
+        return wrapped;
+    }
 }

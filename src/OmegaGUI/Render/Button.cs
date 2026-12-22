@@ -177,7 +177,7 @@ public class Button : Label
 
         // Draw sprite/text of button
         parentDialog.DrawSprite(e, buttonRect);
-        parentDialog.DrawText(textData, e, buttonRect);
+        parentDialog.DrawWrappedText(textData, e, buttonRect);
 
         // Main button
         e = elementList[FillLayer];
@@ -203,6 +203,6 @@ public class Button : Label
                 parentDialog.DrawSprite(image, imageRect);
         }
 
-        parentDialog.DrawText(textData, e, buttonRect);
+        parentDialog.DrawWrappedText(textData, e, buttonRect);
     }
 }

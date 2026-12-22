@@ -1531,11 +1531,25 @@ public class Dialog
         }
     }
 
+    /// <summary>Draws some text, wrapping it between words if it is too wide for <paramref name="rect"/></summary>
+    public void DrawWrappedText(string text, Element element, Rectangle rect, bool shadow = false)
+    {
+        if (element == null) throw new ArgumentNullException(nameof(element));
+
+        // The text already contains all required line breaks, so prevent Direct3D from adding its own
+        DrawText(GetFont(element.FontIndex).WrapText(text, rect.Width), element, rect, shadow, element.textFormat & ~DrawTextFormat.WordBreak);
+    }
+
     /// <summary>Draw's some text</summary>
     public void DrawText(string text, Element element, Rectangle rect, bool shadow)
     {
         if (element == null) throw new ArgumentNullException(nameof(element));
 
+        DrawText(text, element, rect, shadow, element.textFormat);
+    }
+
+    private void DrawText(string text, Element element, Rectangle rect, bool shadow, DrawTextFormat format)
+    {
         // No need to draw fully transparant layers
         if (element.FontColor.Current.Alpha == 0)
             return; // Nothing to do
@@ -1559,11 +1573,11 @@ public class Dialog
                 (element.FontColor.Current.Red + element.FontColor.Current.Green + element.FontColor.Current.Blue > 1.5f) ?
                     Color.Black : Color.Gray;
 
-            fNode.Font.DrawString(DialogManager.Sprite, text, shadowRect, element.textFormat, shadowColor);
+            fNode.Font.DrawString(DialogManager.Sprite, text, shadowRect, format, shadowColor);
         }
 
         fNode.Font.DrawString(DialogManager.Sprite, text,
-            screenRect, element.textFormat, element.FontColor.Current.ToArgb());
+            screenRect, format, element.FontColor.Current.ToArgb());
     }
 
     /// <summary>Draw a sprite</summary>

@@ -48,7 +48,7 @@ public class Label : Control
         Element e = elementList[(int)VerticalTextAlign * 3 + (int)TextAlign];
         e.FontColor.Blend(state, elapsedTime);
 
-        parentDialog.DrawText(textData, e, boundingBox, Shadow);
+        parentDialog.DrawWrappedText(textData, e, boundingBox, Shadow);
     }
 
     /// <summary>

@@ -6,6 +6,9 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <OutputPath>..\..\artifacts\$(Configuration)\</OutputPath>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="OmegaEngine.UnitTests" />
+  </ItemGroup>
 
   <!-- Dependencies -->
   <ItemGroup>
