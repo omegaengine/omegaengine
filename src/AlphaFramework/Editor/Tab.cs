@@ -162,6 +162,8 @@ public abstract class Tab : UserControl
     /// <exception cref="NotSupportedException">The file path is invalid.</exception>
     /// <exception cref="IOException">There was a problem writing a file.</exception>
     /// <exception cref="UnauthorizedAccessException">Write access to a file was denied.</exception>
+    /// <exception cref="InvalidOperationException">The content could not be serialized.</exception>
+    /// <exception cref="OperationCanceledException">The content was not saved, e.g., because the user chose not to. The user is not informed any further.</exception>
     protected virtual void OnSaveFile()
     {
         Changed = false;
@@ -375,10 +377,9 @@ public abstract class Tab : UserControl
     /// </summary>
     protected void ForceClose()
     {
-        if (Changed)
+        while (Changed && Msg.YesNo(this, Resources.SaveChanges, MsgSeverity.Warn, Resources.SaveChangesYes, Resources.SaveChangesNo))
         {
-            if (Msg.YesNo(this, Resources.SaveChanges, MsgSeverity.Warn, Resources.SaveChangesYes, Resources.SaveChangesNo))
-                SaveFile();
+            if (SaveFile()) break;
         }
 
         OnClose();
@@ -389,7 +390,7 @@ public abstract class Tab : UserControl
     /// <summary>
     /// Saves the content of this tab to a file - error-handling included!
     /// </summary>
-    /// <returns><c>true</c> if file was saved, <c>false</c> if an error occurred</returns>
+    /// <returns><c>true</c> if file was saved, <c>false</c> if an error occurred or saving was canceled</returns>
     public bool SaveFile()
     {
         try
@@ -397,6 +398,10 @@ public abstract class Tab : UserControl
             OnSaveFile();
         }
         #region Error handling
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
         //catch (ArgumentException)
         //{
         //    Msg.Inform(this, Resources.InvalidFilePath, MsgSeverity.Warn);
@@ -415,6 +420,12 @@ public abstract class Tab : UserControl
         catch (UnauthorizedAccessException ex)
         {
             Msg.Inform(this, $"{Resources.FileNotSavable}\n{ex.Message}", MsgSeverity.Warn);
+            return false;
+        }
+        catch (InvalidOperationException ex)
+        {
+            Log.Error($"Failed to save file: {_fullPath}", ex);
+            Msg.Inform(this, $"{Resources.FileNotSavable}\n{ex.GetMessageWithInner()}", MsgSeverity.Error);
             return false;
         }
         #endregion

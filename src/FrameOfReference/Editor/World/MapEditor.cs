@@ -207,6 +207,13 @@ public partial class MapEditor : UndoCommandTab
     /// <inheritdoc/>
     protected override void OnSaveFile()
     {
+        xmlEditor.CommitPendingChanges();
+        if (xmlEditor.HasUnappliedChanges)
+        {
+            Msg.Inform(this, "The map cannot be saved because the XML text contains errors.\nPlease correct or undo your changes to the text first.", MsgSeverity.Warn);
+            throw new OperationCanceledException();
+        }
+
         // Automatically update outdated shadow maps
         if ((_universe.Terrain.OcclusionIntervalMapOutdated || _universe.Terrain.OcclusionIntervalMap == null) && Msg.YesNo(this, "Calculate shadows?\nThis may take some time.", MsgSeverity.Info))
         {
@@ -931,6 +938,9 @@ public partial class MapEditor : UndoCommandTab
 
         using (Entity.MaskTemplateData())
             xmlEditor.SetContent(_universe.ToXmlString(), XmlStructureSerializer.Instance);
+
+        // Count text as an unsaved change right away, even if it was not applied yet or is invalid.
+        xmlEditor.TextEditor.TextChanged += delegate { Changed = true; };
     }
 
     private void xmlEditor_ContentChanged(string text)
