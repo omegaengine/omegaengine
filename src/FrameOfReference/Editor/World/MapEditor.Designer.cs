@@ -29,9 +29,12 @@ namespace FrameOfReference.Editor.World
         /// </summary>
         private void InitializeComponent()
         {
+            this.components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MapEditor));
             this.buttonDebug = new System.Windows.Forms.Button();
             this.checkWireframe = new System.Windows.Forms.CheckBox();
+            this.checkObstructions = new System.Windows.Forms.CheckBox();
+            this.toolTip = new System.Windows.Forms.ToolTip(this.components);
             this.toolStrip = new System.Windows.Forms.ToolStrip();
             this.buttonTestInGame = new System.Windows.Forms.ToolStripButton();
             this.toolStripSeparator1 = new System.Windows.Forms.ToolStripSeparator();
@@ -155,6 +158,19 @@ namespace FrameOfReference.Editor.World
             this.checkWireframe.Text = "&Wireframe";
             this.checkWireframe.UseVisualStyleBackColor = true;
             this.checkWireframe.CheckedChanged += new System.EventHandler(this.checkWireframe_CheckedChanged);
+            // 
+            // checkObstructions
+            // 
+            this.checkObstructions.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.checkObstructions.AutoSize = true;
+            this.checkObstructions.Location = new System.Drawing.Point(443, 7);
+            this.checkObstructions.Name = "checkObstructions";
+            this.checkObstructions.Size = new System.Drawing.Size(88, 17);
+            this.checkObstructions.TabIndex = 4;
+            this.checkObstructions.Text = "&Obstructions";
+            this.toolTip.SetToolTip(this.checkObstructions, "Highlight untraversable terrain\r\nBlue: water\r\nOrange: slope\r\nMagenta: entity");
+            this.checkObstructions.UseVisualStyleBackColor = true;
+            this.checkObstructions.CheckedChanged += new System.EventHandler(this.checkObstructions_CheckedChanged);
             // 
             // toolStrip
             // 
@@ -953,6 +969,7 @@ namespace FrameOfReference.Editor.World
             this.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.Controls.Add(this.splitVertical);
             this.Controls.Add(this.toolStrip);
+            this.Controls.Add(this.checkObstructions);
             this.Controls.Add(this.checkWireframe);
             this.Controls.Add(this.buttonDebug);
             this.Name = "MapEditor";
@@ -960,6 +977,7 @@ namespace FrameOfReference.Editor.World
             this.Size = new System.Drawing.Size(718, 538);
             this.Controls.SetChildIndex(this.buttonDebug, 0);
             this.Controls.SetChildIndex(this.checkWireframe, 0);
+            this.Controls.SetChildIndex(this.checkObstructions, 0);
             this.Controls.SetChildIndex(this.toolStrip, 0);
             this.Controls.SetChildIndex(this.splitVertical, 0);
             this.Controls.SetChildIndex(this.buttonRedo, 0);
@@ -1002,6 +1020,8 @@ namespace FrameOfReference.Editor.World
 
         private System.Windows.Forms.Button buttonDebug;
         private System.Windows.Forms.CheckBox checkWireframe;
+        private System.Windows.Forms.CheckBox checkObstructions;
+        private System.Windows.Forms.ToolTip toolTip;
         private System.Windows.Forms.ToolStrip toolStrip;
         private System.Windows.Forms.ToolStripDropDownButton toolStripImportExport;
         private System.Windows.Forms.ToolStripMenuItem buttonExportHeightMap;

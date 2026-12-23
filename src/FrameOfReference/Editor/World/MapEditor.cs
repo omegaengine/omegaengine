@@ -250,7 +250,8 @@ public partial class MapEditor : UndoCommandTab
         {
             _presenter = new(renderPanel.Engine, _universe, lighting: false)
             {
-                WireframeTerrain = checkWireframe.Checked
+                WireframeTerrain = checkWireframe.Checked,
+                ShowObstructions = checkObstructions.Checked
             };
             _presenter.Initialize();
             _presenter.HookIn();
@@ -268,6 +269,7 @@ public partial class MapEditor : UndoCommandTab
             _presenter.TerrainPaint += presenter_TerrainPaint;
             #endregion
         }
+        else _presenter.UpdateObstructions();
 
         UpdatePositionablesListBox();
         UpdateSelectionControls();
@@ -991,6 +993,11 @@ public partial class MapEditor : UndoCommandTab
     private void checkWireframe_CheckedChanged(object sender, EventArgs e)
     {
         _presenter.WireframeTerrain = checkWireframe.Checked;
+    }
+
+    private void checkObstructions_CheckedChanged(object sender, EventArgs e)
+    {
+        _presenter.ShowObstructions = checkObstructions.Checked;
     }
 
     private void buttonDebug_Click(object sender, EventArgs e)

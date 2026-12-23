@@ -56,7 +56,7 @@ public delegate void TerrainPaint(Vector2 terrainCoords, bool done);
 /// <summary>
 /// Displays a map for editing
 /// </summary>
-public sealed class EditorPresenter : InteractivePresenter
+public sealed partial class EditorPresenter : InteractivePresenter
 {
     /// <summary>
     /// Creates a new editor presenter
@@ -173,6 +173,8 @@ public sealed class EditorPresenter : InteractivePresenter
         // Prepare painting brush meshes
         Scene.Positionables.Add(_terrainPaintingBrushCircle = new(XMesh.Get(Engine, "Engine/Circle.x")) {Visible = false});
         Scene.Positionables.Add(_terrainPaintingBrushSquare = new(XMesh.Get(Engine, "Engine/Rectangle.x")) {Visible = false});
+
+        UpdateObstructions();
     }
 
     /// <inheritdoc/>
