@@ -73,6 +73,32 @@ partial class Universe
     }
 
     /// <summary>
+    /// Determines which points on the <see cref="Terrain"/> are untraversable and why.
+    /// </summary>
+    /// <returns>A grid with the same size as the <see cref="Terrain"/>.</returns>
+    /// <remarks>This is always calculated from the current state of the map, independent of any cached pathfinding data.</remarks>
+    public Obstructions[,] GetObstructions()
+    {
+        // Use separate maps, because the individual steps write to them from multiple threads
+        bool[,] water = new bool[Terrain.Size.X, Terrain.Size.Y],
+                slope = new bool[Terrain.Size.X, Terrain.Size.Y],
+                entity = new bool[Terrain.Size.X, Terrain.Size.Y];
+        MarkUntraversableWaters(water);
+        Terrain.MarkUntraversableSlopes(slope, MaxTraversableSlope);
+        MarkUnmoveableEntities(entity);
+
+        var result = new Obstructions[Terrain.Size.X, Terrain.Size.Y];
+        for (int x = 0; x < Terrain.Size.X; x++)
+        for (int y = 0; y < Terrain.Size.Y; y++)
+        {
+            if (water[x, y]) result[x, y] |= Obstructions.Water;
+            if (slope[x, y]) result[x, y] |= Obstructions.Slope;
+            if (entity[x, y]) result[x, y] |= Obstructions.Entity;
+        }
+        return result;
+    }
+
+    /// <summary>
     /// Marks all nodes blocked by <see cref="Entity"/>s with no <see cref="Movement"/>.
     /// </summary>
     private void MarkUnmoveableEntities(bool[,] obstructionMap)
