@@ -306,6 +306,7 @@ public class TextBox : Control
     }
 
     /// <summary>Handle keyboard input to the edit box</summary>
+    /// <remarks>Keys that enter or edit text are always reported as handled, so that typing neither triggers hotkeys nor reaches the application.</remarks>
     public override bool HandleKeyboard(WindowMessage msg, IntPtr wParam, IntPtr lParam)
     {
         if (!IsEnabled || !IsVisible)
@@ -315,6 +316,10 @@ public class TextBox : Control
         bool isHandled = false;
         if (msg == WindowMessage.KeyDown)
         {
+            // Bit 30 indicates that the key was already down
+            // The matching release is handled by the GuiManager, since this control may no longer have the focus by then
+            bool isCaptured = parentDialog.DialogManager.KeyCapture.KeyDown((Keys)wParam.ToInt32(), isRepeat: (lParam.ToInt64() & 0x40000000) != 0);
+
             switch ((Keys)wParam.ToInt32())
             {
                 case Keys.End:
@@ -416,6 +421,8 @@ public class TextBox : Control
                     isHandled = ((Keys)wParam.ToInt32()) == Keys.Escape;
                     break;
             }
+
+            isHandled |= isCaptured;
         }
 
         return isHandled;
@@ -609,6 +616,8 @@ public class TextBox : Control
                     break;
                 }
             }
+
+            return true;
         }
         return false;
     }

@@ -121,7 +121,7 @@ public sealed class GuiManager : IDisposable
     {
         CloseAll();
         DialogManager.Dispose();
-        DialogManager = new(_engine);
+        DialogManager = new(_engine) {KeyCapture = DialogManager.KeyCapture}; // Keys may still be held
     }
     #endregion
 
@@ -194,6 +194,7 @@ public sealed class GuiManager : IDisposable
     public bool OnMsgProc(Message m)
     {
         var msg = (WindowMessage)m.Msg;
+        if (FilterCapturedKeys(m, msg)) return true;
         bool handled = Dispatch(m, msg);
 
         // Track the entire click gesture: once a click has started on a control, the rest of the
@@ -228,6 +229,45 @@ public sealed class GuiManager : IDisposable
 
         return handled;
     }
+
+    /// <summary>
+    /// Filters out the remaining messages of key presses that started in a text box, even if it can no longer handle them itself.
+    /// </summary>
+    /// <returns><c>true</c> if the message must neither reach a dialog nor the application</returns>
+    /// <remarks>This is handled here rather than in the text box, because it may lose the focus or be hidden, disabled or closed while a key is held.</remarks>
+    private bool FilterCapturedKeys(Message m, WindowMessage msg)
+    {
+        var capture = DialogManager.KeyCapture;
+        switch (msg)
+        {
+            case WindowMessage.ActivateApplication when m.WParam == IntPtr.Zero:
+                capture.Reset();
+                return false;
+
+            case WindowMessage.KeyDown:
+            case WindowMessage.SystemKeyDown:
+                var key = (Keys)m.WParam.ToInt32();
+
+                // Bit 30 indicates that the key was already down
+                if ((m.LParam.ToInt64() & 0x40000000) != 0)
+                    return capture.IsCaptured(key) && !IsTextBoxActive;
+
+                capture.Forget(key);
+                return false;
+
+            case WindowMessage.KeyUp:
+            case WindowMessage.SystemKeyUp:
+                return capture.KeyUp((Keys)m.WParam.ToInt32());
+
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Is there a text box that currently receives keyboard input?</summary>
+    private bool IsTextBoxActive
+        => DialogManager.FocusedControl is Render.TextBox {IsVisible: true, IsEnabled: true} textBox
+        && (_modalDialogs.Count == 0 || _modalDialogs[^1].Render == textBox.Parent);
 
     /// <summary>
     /// Passes a Windows Message to the <see cref="DialogPresenter"/>s for handling

@@ -77,6 +77,11 @@ public sealed class DialogManager : IDisposable
     public Control? FocusedControl { get; internal set; }
 
     /// <summary>
+    /// Tracks keys pressed while entering text (across all dialogs using this manager)
+    /// </summary>
+    internal TextKeyCapture KeyCapture { get; init; } = new();
+
+    /// <summary>
     /// The control the mouse is currently hovering over (across all dialogs using this manager)
     /// </summary>
     internal Control? MouseOverControl { get; set; }
