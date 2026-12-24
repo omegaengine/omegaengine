@@ -15,10 +15,10 @@ using AlphaFramework.Editor.Properties;
 namespace AlphaFramework.Editor;
 
 /// <summary>
-/// A base class for all editor windows that have undo-functionality
+/// A base class for all editor windows that have undo and redo buttons
 /// </summary>
-/// <typeparam name="T">Data type for storing undo checkpoint information (e.g. cloned snapshots or command logs)</typeparam>
-public abstract class UndoTab<T> : Tab
+/// <remarks>Does not keep an undo history itself. Derived classes must enable and disable the buttons to match theirs.</remarks>
+public abstract class UndoTab : Tab
 {
     #region Variables
     // ReSharper disable InconsistentNaming
@@ -29,12 +29,6 @@ public abstract class UndoTab<T> : Tab
     protected readonly Button buttonRedo;
 
     // ReSharper restore InconsistentNaming
-
-    /// <summary>Entries used by the undo-system to undo changes</summary>
-    protected readonly Stack<T> UndoBackups = new();
-
-    /// <summary>Entries used by the undo-system to redo changes previously undone</summary>
-    protected readonly Stack<T> RedoBackups = new();
     #endregion
 
     #region Constructor
@@ -91,6 +85,21 @@ public abstract class UndoTab<T> : Tab
         };
         #endregion
     }
+    #endregion
+}
+
+/// <summary>
+/// A base class for all editor windows that keep their own undo history
+/// </summary>
+/// <typeparam name="T">Data type for storing undo checkpoint information (e.g. cloned snapshots or command logs)</typeparam>
+public abstract class UndoTab<T> : UndoTab
+{
+    #region Variables
+    /// <summary>Entries used by the undo-system to undo changes</summary>
+    protected readonly Stack<T> UndoBackups = new();
+
+    /// <summary>Entries used by the undo-system to redo changes previously undone</summary>
+    protected readonly Stack<T> RedoBackups = new();
     #endregion
 
     //--------------------//
