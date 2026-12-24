@@ -69,6 +69,8 @@ public abstract class Tab : UserControl
     #endregion
 
     #region Constructor
+    private readonly Button _buttonClose;
+
     /// <inheritdoc/>
     protected Tab()
     {
@@ -81,7 +83,7 @@ public abstract class Tab : UserControl
         };
 
         #region Close Button
-        var buttonClose = new Button
+        _buttonClose = new()
         {
             Name = "closeButton",
             FlatStyle = FlatStyle.Flat,
@@ -92,14 +94,14 @@ public abstract class Tab : UserControl
             Size = new(22, 22),
             Top = (-1)
         };
-        buttonClose.Click += delegate { RequestClose(); };
+        _buttonClose.Click += delegate { RequestClose(); };
 
         // Prevent button from getting focus
-        buttonClose.TabIndex = int.MaxValue;
-        buttonClose.GotFocus += delegate { FocusDefaultControl(); };
+        _buttonClose.TabIndex = int.MaxValue;
+        _buttonClose.GotFocus += delegate { FocusDefaultControl(); };
 
-        Controls.Add(buttonClose);
-        Resize += delegate { buttonClose.Left = Width - buttonClose.Width - 1; };
+        Controls.Add(_buttonClose);
+        Resize += delegate { _buttonClose.Left = Width - _buttonClose.Width - 1; };
         #endregion
 
         #region Save Button
@@ -111,7 +113,7 @@ public abstract class Tab : UserControl
             BackColor = Color.White,
             TabStop = false,
             Size = new(22, 22),
-            Top = (buttonClose.Top + buttonClose.Height - 1)
+            Top = (_buttonClose.Top + _buttonClose.Height - 1)
         };
         saveButton.Click += delegate { SaveFile(); };
 
@@ -154,6 +156,18 @@ public abstract class Tab : UserControl
     /// <exception cref="InvalidDataException">A file contained invalid data.</exception>
     protected virtual void OnInitialize()
     {}
+
+    /// <summary>
+    /// Called when the user wants to close this tab, before checking for unsaved changes. Applies input that has not been applied yet, e.g., because the control still has the focus.
+    /// </summary>
+    /// <remarks>
+    /// Overrides should set <see cref="Changed"/> if there is input that cannot be applied, e.g., because it is invalid, so that the user is asked before it is discarded.
+    /// </remarks>
+    protected virtual void OnCommitInput()
+    {
+        // Move focus away from input boxes, potentially triggering validation
+        if (ContainsFocus) _buttonClose.Focus();
+    }
 
     /// <summary>
     /// Called when the content of this tab is to be saved to a file.
@@ -349,6 +363,8 @@ public abstract class Tab : UserControl
     /// <returns><c>true</c> if the tab was closed, <c>false</c> if the user canceled the process</returns>
     public bool RequestClose()
     {
+        OnCommitInput();
+
         if (Changed)
         {
             switch (Msg.YesNoCancel(this, Resources.SaveChanges, MsgSeverity.Warn, Resources.SaveChangesYes, Resources.SaveChangesNo))
