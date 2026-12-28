@@ -88,6 +88,9 @@ public class CpuParticleSystem : PositionableRenderable
     {
         base.OnPreRender();
 
+        // Only update once per frame, even when rendered in multiple views
+        if (RenderCount > 0) return;
+
         double elapsedTime = GetElapsedTime();
 
         using (new ProfilerEvent("Update particles"))

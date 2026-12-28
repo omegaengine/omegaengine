@@ -8,6 +8,7 @@
 
 using System.Collections.Generic;
 using AwesomeAssertions;
+using OmegaEngine.Graphics.Cameras;
 using Xunit;
 
 namespace OmegaEngine.Graphics.Renderables;
@@ -53,6 +54,30 @@ public class CpuParticleSystemTest : EngineTestBase
         depths.Should().HaveCountGreaterThanOrEqualTo(9);
         depths.Should().OnlyHaveUniqueItems(because: "particles spawned within one step must not start out at the same place");
     }
+
+    [Fact]
+    public void UpdatesOncePerFrameWhenRenderedInMultipleViews()
+    {
+        var parameters = new CpuParticleParameters {LifeTime = 10, Size = 1};
+        var system = new CpuParticleSystem
+        {
+            Preset = new() {LowerParameters1 = parameters, UpperParameters1 = parameters, SpawnRate = 100}
+        };
+        using var scene = new Scene {Positionables = {system}};
+        AddView(scene);
+        AddView(scene);
+
+        Render();
+        Render(elapsedGameTime: 0.105);
+
+        system.RenderCount.Should().Be(2);
+        int count = 0;
+        system.ForEachFirstLifeParticle(_ => count++);
+        count.Should().Be(10, "particles should be spawned for one frame, not once per view");
+    }
+
+    private void AddView(Scene scene)
+        => Engine.Views.Add(new View(scene, new ArcballCamera {Radius = 20, NearClip = 1, FarClip = 100}));
 
     /// <summary>Exposes the protected per-frame update hook for testing.</summary>
     private sealed class PokableParticleSystem : CpuParticleSystem
