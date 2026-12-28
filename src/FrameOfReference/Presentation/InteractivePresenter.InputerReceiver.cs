@@ -37,9 +37,23 @@ partial class InteractivePresenter
     /// <summary>An outline to show on the screen</summary>
     private Rectangle? _selectionRectangle;
 
+    /// <summary>Whether <see cref="Hover"/> was called since the last call to <see cref="AreaSelection"/>.</summary>
+    private bool _hoveredSinceSelection;
+
+    /// <inheritdoc/>
+    public override void Hover(Point target)
+    {
+        // Every hover during an area selection is followed by an update of the selection.
+        // Two hovers in a row mean that it was aborted, e.g. because the window lost focus.
+        if (_hoveredSinceSelection) CancelAreaSelection();
+        _hoveredSinceSelection = true;
+    }
+
     /// <inheritdoc/>
     public override void AreaSelection(Rectangle area, bool done, bool accumulate = false)
     {
+        _hoveredSinceSelection = false;
+
         if (done)
         {
             // Handle inverted rectangles and project to terrain

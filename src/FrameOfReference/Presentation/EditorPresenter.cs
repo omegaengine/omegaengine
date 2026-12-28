@@ -180,6 +180,8 @@ public sealed partial class EditorPresenter : InteractivePresenter
     /// <inheritdoc/>
     public override void Hover(Point target)
     {
+        base.Hover(target);
+
         if (!TerrainBrush.HasValue) return;
 
         if (Terrain.Intersects(View.PickingRay(target), out DoubleVector3 hoverPoint))
