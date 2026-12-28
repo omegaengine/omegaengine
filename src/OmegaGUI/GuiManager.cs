@@ -225,6 +225,12 @@ public sealed class GuiManager : IDisposable
                 // Drags that started on a control are not passed on to the application
                 if (_clickInProgress) return true;
                 break;
+
+            case WindowMessage.KeyUp:
+            case WindowMessage.SystemKeyUp:
+                // Hotkeys only react to the release of a key, so the application has already seen it being pressed.
+                // Always pass the release on as well, otherwise the application would consider the key stuck.
+                return false;
         }
 
         return handled;
