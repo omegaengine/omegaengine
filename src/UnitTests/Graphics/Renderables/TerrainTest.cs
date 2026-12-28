@@ -28,9 +28,9 @@ public class TerrainTest : EngineTestBase
     private const int Size = 33, StretchH = 10, StretchV = 1;
 
     /// <summary>
-    /// Creates a flat terrain at height <paramref name="height"/>, spanning X 0..320 and Z -320..0.
+    /// Creates a flat terrain at height <paramref name="height"/>, spanning X 0..320 and Z -320..0 by default.
     /// </summary>
-    private Terrain CreateFlatTerrain(byte height = 50)
+    private Terrain CreateFlatTerrain(byte height = 50, float stretchH = StretchH)
     {
         var heightMap = new ByteGrid(Size, Size);
         for (int x = 0; x < Size; x++)
@@ -39,7 +39,7 @@ public class TerrainTest : EngineTestBase
 
         try
         {
-            return Terrain.Create(Engine, new(Size, Size), StretchH, StretchV,
+            return Terrain.Create(Engine, new(Size, Size), stretchH, StretchV,
                 heightMap, new NibbleGrid(Size / 3, Size / 3), [null], occlusionIntervalMap: null,
                 lighting: false, blockSize: 16);
         }
@@ -128,5 +128,37 @@ public class TerrainTest : EngineTestBase
         terrain.Intersects(ray, out float distance).Should().BeTrue();
         distance.Should().BeApproximately(500 - 100 * StretchV, 0.5f,
             "the RAM copy used for picking should reflect the new height");
+    }
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(30.1f)]
+    [InlineData(0.7f)]
+    public void ModifyHeightAffectsCorrectVertexes(float stretchH)
+    {
+        using var terrain = CreateFlatTerrain(height: 0, stretchH);
+
+        var heights = new byte[Size, Size];
+        for (int x = 0; x < Size; x++)
+            for (int y = 0; y < Size; y++)
+                heights[x, y] = (byte)((x * 7 + y * 13) % 200);
+        terrain.ModifyHeight(new Point(0, 0), heights);
+
+        // Look down onto each vertex, staying just inside the terrain to avoid missing its border
+        int wrong = 0;
+        for (int x = 0; x < Size; x++)
+        {
+            for (int y = 0; y < Size; y++)
+            {
+                var ray = new Ray(
+                    new Vector3(Inset(x), 500, -Inset(y)),
+                    -Vector3.UnitY);
+                if (!terrain.Intersects(ray, out float distance) || Math.Abs(500 - distance - heights[x, y] * StretchV) > 0.9f)
+                    wrong++;
+            }
+        }
+        wrong.Should().Be(0);
+
+        float Inset(int index) => (index + (index == Size - 1 ? -0.002f : 0.002f)) * stretchH;
     }
 }

@@ -192,6 +192,14 @@ public partial class Terrain : Model
 
     //--------------------//
 
+    /// <summary>
+    /// Determines the original index of a vertex in the height-map from its position.
+    /// </summary>
+    private Point GetOriginalIndex(Vector3 position) => new(
+        // Round to compensate for floating-point inaccuracy
+        (int)Math.Round(position.X / StretchH),
+        (int)Math.Round(-position.Z / StretchH));
+
     #region Modify color
     /// <summary>
     /// Modifies the color of a part of the terrain.
@@ -212,10 +220,7 @@ public partial class Terrain : Model
         // Verts may no longer be in their original order (mesh optimized)
         for (int i = 0; i < verts.Length; i++)
         {
-            // Determine original index of vertex
-            var index = new Point(
-                (int)(verts[i].Position.X / StretchH),
-                (int)(-verts[i].Position.Z / StretchH));
+            var index = GetOriginalIndex(verts[i].Position);
 
             // Check if vertex is within the target area
             if (modifyArea.Contains(index))
@@ -249,10 +254,7 @@ public partial class Terrain : Model
         // Verts may no longer be in their original order (mesh optimized)
         for (int i = 0; i < verts.Length; i++)
         {
-            // Determine original index of vertex
-            var index = new Point(
-                (int)(verts[i].Position.X / StretchH),
-                (int)(-verts[i].Position.Z / StretchH));
+            var index = GetOriginalIndex(verts[i].Position);
 
             // Check if vertex is within the target area
             if (modifyArea.Contains(index))
