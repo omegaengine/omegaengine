@@ -187,10 +187,7 @@ public class Water : Model
 
                 // Remove the view source, if it is no longer required
                 if (_viewSource.ReferenceCount == 0)
-                {
                     _viewSource.Dispose();
-                    Engine.WaterViewSources.Remove(_viewSource);
-                }
             }
         }
         finally

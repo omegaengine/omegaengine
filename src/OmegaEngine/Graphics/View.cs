@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.Linq;
 using OmegaEngine.Foundation.Geometry;
 using OmegaEngine.Foundation.Light;
 using OmegaEngine.Graphics.Cameras;
@@ -505,16 +506,9 @@ public partial class View : EngineElement, IFrameResettable, IViewpoint
             RenderTarget?.Dispose();
             _secondaryRenderTarget?.Dispose();
 
-            // Dispose and remove all water view sources associated to this view
-            Engine.WaterViewSources.RemoveWhere(viewSource =>
-            {
-                if (viewSource.RefractedView == this || viewSource.ReflectedView == this)
-                {
-                    viewSource.Dispose();
-                    return true;
-                }
-                return false;
-            });
+            // Dispose all water view sources associated to this view, before the child views they created are disposed
+            var viewSources = Engine.WaterViewSources.Where(x => x.BaseView == this || x.RefractedView == this || x.ReflectedView == this);
+            foreach (var viewSource in viewSources.ToList()) viewSource.Dispose();
         }
         finally
         {

@@ -20,6 +20,8 @@ namespace OmegaEngine.Graphics.Renderables;
 internal sealed class WaterViewSource : IDisposable
 {
     #region Variables
+    private readonly Engine _engine;
+
     /// <summary>
     /// A vector indicating the up-direction
     /// </summary>
@@ -64,11 +66,13 @@ internal sealed class WaterViewSource : IDisposable
     /// <summary>
     /// Creates a new <see cref="WaterViewSource"/>
     /// </summary>
+    /// <param name="engine">The <see cref="Engine"/> this is registered in</param>
     /// <param name="height">The height of the <see cref="Water"/> planes (Y axis)</param>
     /// <param name="baseView">The <see cref="View"/> the <see cref="Water"/> planes are shown in</param>
     /// <param name="clipTolerance">How far to shift the clip plane along its normal vector to reduce graphical glitches at edges</param>
-    private WaterViewSource(double height, View baseView, float clipTolerance)
+    private WaterViewSource(Engine engine, double height, View baseView, float clipTolerance)
     {
+        _engine = engine;
         Height = height;
         BaseView = baseView;
         ClipTolerance = clipTolerance;
@@ -109,7 +113,7 @@ internal sealed class WaterViewSource : IDisposable
                          candidate.ClipTolerance == clipTolerance);
         // ReSharper restore CompareOfFloatsByEqualityOperator
 
-        if (view == null) engine.WaterViewSources.Add(view = new(height, baseView, clipTolerance));
+        if (view == null) engine.WaterViewSources.Add(view = new(engine, height, baseView, clipTolerance));
 
         view.ReferenceCount++;
         return view;
@@ -132,12 +136,19 @@ internal sealed class WaterViewSource : IDisposable
 
     #region Dispose
     /// <summary>
-    /// Disposes the <see cref="WaterShader"/>s created for this <see cref="WaterViewSource"/>
+    /// Disposes the <see cref="WaterShader"/>s and <see cref="WaterView"/>s created for this <see cref="WaterViewSource"/>
     /// </summary>
     public void Dispose()
     {
+        if (!_engine.WaterViewSources.Remove(this)) return; // Already disposed
+
         RefractionOnlyShader.Dispose();
         RefractionReflectionShader.Dispose();
+
+        BaseView.ChildViews.Remove(RefractedView);
+        BaseView.ChildViews.Remove(ReflectedView);
+        RefractedView.Dispose();
+        ReflectedView.Dispose();
 
         GC.SuppressFinalize(this);
     }
