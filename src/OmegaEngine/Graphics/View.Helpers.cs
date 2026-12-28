@@ -111,7 +111,7 @@ partial class View
         if (sceneOnBackBuffer && shader.OverlayRendering)
         {
             // Apply the shader directly on the back-buffer
-            ShaderToBackBuffer(shader, 0);
+            ShaderToBackBuffer(shader);
         }
         else
         {
@@ -150,23 +150,15 @@ partial class View
             }
 
             // Apply the shader directly on the back-buffer
-            ShaderToBackBuffer(shader, 0);
+            ShaderToBackBuffer(shader);
         }
         else
         { // Transparent
             Debug.Assert(!sceneOnBackBuffer, "Scene should never be on back-buffer with alpha-blended output");
 
-            if (shader.OverlayRendering)
-            {
-                // Update the RenderTarget texture to incorporate the PostShader effect and then output it
-                ShaderToRenderTarget(shader);
-                OutputRenderTarget(FullAlpha);
-            }
-            else
-            {
-                // Apply the shader while outputting to a transparent quad
-                ShaderToBackBuffer(shader, FullAlpha);
-            }
+            // Update the RenderTarget texture to incorporate the PostShader effect and then output it
+            ShaderToRenderTarget(shader);
+            OutputRenderTarget(FullAlpha);
         }
     }
     #endregion
@@ -223,10 +215,9 @@ partial class View
     /// Applies a <see cref="PostShader"/> to the <see cref="OmegaEngine.Graphics.RenderTarget"/> and outputs the result to the back-buffer
     /// </summary>
     /// <param name="shader">The <see cref="PostShader"/> to apply</param>
-    /// <param name="alpha">The level of transparency from 0 (solid) to 255 (invisible)</param>
-    private void ShaderToBackBuffer(PostShader shader, int alpha)
+    private void ShaderToBackBuffer(PostShader shader)
     {
-        Engine.State.AlphaBlend = alpha;
+        Engine.State.AlphaBlend = EngineState.Opaque;
         Engine.State.SrgbWrite = false; // The post-screen chain reads and writes gamma-encoded pixels as-is
         using (new ProfilerEvent(() => $"Apply {shader}"))
         {
@@ -253,6 +244,7 @@ partial class View
         var sceneMap = RenderTarget;
         if (!shader.OverlayRendering) SwapRenderTarget();
 
+        Engine.State.AlphaBlend = EngineState.Opaque; // May still be set from rendering the scene
         Engine.State.SrgbWrite = false; // The post-screen chain reads and writes gamma-encoded pixels as-is
 
         // Apply the shader and move data from one texture to the other

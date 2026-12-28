@@ -127,4 +127,51 @@ public class ViewTest : EngineTestBase
         view.RenderedInLastFrame.Should().BeTrue();
         ReadBackBufferPixel().R.Should().BeInRange(100, 150, "the view must still be output without post-screen effects");
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void TransparentViewIsBlendedWithPostShaders(int shaderCount)
+    {
+        using var scene = new Scene();
+        var view = new View(scene, BuildCamera()) {FullAlpha = 128, BackgroundColor = Color.White};
+        for (int i = 0; i < shaderCount; i++) view.PostShaders.Add(new PostColorCorrectionShader());
+        Engine.Views.Add(new View(Color.Black));
+        Engine.Views.Add(view);
+        Engine.Effects.PostScreenEffects = true;
+
+        Render();
+
+        view.RenderedInLastFrame.Should().BeTrue();
+        ReadBackBufferPixel().R.Should().BeInRange(120, 135, "white is blended half-transparently over black");
+    }
+
+    [Fact]
+    public void TransparentBodyDoesNotAffectPostShadersOfTransparentView()
+    {
+        var body = Model.Box(Engine, XMaterial.Default, new(2, 2, 2));
+        using var scene = new Scene {Positionables = {body}};
+        var view = new View(scene, BuildCamera())
+        {
+            FullAlpha = 128,
+            BackgroundColor = Color.White,
+            PostShaders = {new PostSepiaShader()} // Does not set the alpha blending state itself
+        };
+        Engine.Views.Add(new View(Color.Black));
+        Engine.Views.Add(view);
+        Engine.Effects.PostScreenEffects = true;
+
+        Render();
+        body.RenderCount.Should().Be(1);
+        var expected = ReadBackBufferPixel();
+        expected.R.Should().BeGreaterThan(0);
+
+        body.Alpha = 200; // Leaves alpha blending turned on after rendering the scene
+        view.BackgroundColor = Color.Black;
+        Render(); // Leaves darker content behind in the render target
+        view.BackgroundColor = Color.White;
+        Render();
+        body.RenderCount.Should().Be(1);
+        ReadBackBufferPixel().Should().Be(expected, "the body does not cover this pixel");
+    }
 }
