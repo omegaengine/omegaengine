@@ -169,6 +169,9 @@ public sealed class MusicManager(Engine engine) : IDisposable
     /// </summary>
     public void Update()
     {
+        // Songs never start playing without an output
+        if (!engine.Audio.OutputAvailable) return;
+
         if (!string.IsNullOrEmpty(_currentTheme) && !Playing)
             PlayRandomSong(_currentTheme);
     }

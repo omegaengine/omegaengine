@@ -7,6 +7,7 @@
  */
 
 using System;
+using System.Threading;
 using AwesomeAssertions;
 using Xunit;
 
@@ -110,6 +111,34 @@ public class MusicManagerTest : EngineTestBase
         if (!Engine.Music.Playing) Assert.Skip("No audio output device available.");
 
         Engine.Music.Stop(fade: false);
+        Engine.Music.Update();
+
+        Engine.Music.Playing.Should().BeFalse();
+    }
+
+    [Fact]
+    public void UpdatePlaysAnotherSongOnceTheCurrentOneHasEnded()
+    {
+        Engine.Music.AddSong("test-a.wav", "menu");
+        Engine.Music.AddSong("test-b.wav", "menu");
+        Engine.Music.PlayTheme("menu");
+        if (!Engine.Music.Playing) Assert.Skip("No audio output device available.");
+
+        // The song is less than a second long
+        SpinWait.SpinUntil(() => !Engine.Music.Playing, TimeSpan.FromSeconds(10)).Should().BeTrue();
+
+        Engine.Music.Update();
+        Engine.Music.Playing.Should().BeTrue();
+    }
+
+    [Fact]
+    public void DoesNotOpenSongsWithoutAudioOutput()
+    {
+        if (Engine.Audio.OutputAvailable) Assert.Skip("Audio output device available.");
+
+        // Trying to open the file would throw an exception
+        Engine.Music.AddSong("nonexistent.mp3", "menu");
+        Engine.Music.PlayTheme("menu");
         Engine.Music.Update();
 
         Engine.Music.Playing.Should().BeFalse();

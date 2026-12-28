@@ -60,6 +60,9 @@ public class Song(string id) : AudioElement
 
         StopPlayback();
 
+        // Avoid the cost of opening the file if it can't be played anyway
+        if (!Engine.Audio.OutputAvailable) return;
+
         string path = ContentManager.GetFilePath("Music", ID);
         var reader = AudioHelpers.OpenStream(path);
         _reader = reader;
@@ -72,13 +75,6 @@ public class Song(string id) : AudioElement
         _ended = false;
         if (Engine.Audio.AddInput(_volumeProvider, AudioCategory.Music, onEnded: OnEndedNaturally))
             _activeInput = _volumeProvider;
-        else
-        {
-            // Audio disabled: don't hold the file open
-            _reader = null;
-            _volumeProvider = null;
-            reader.Dispose();
-        }
     }
 
     /// <summary>

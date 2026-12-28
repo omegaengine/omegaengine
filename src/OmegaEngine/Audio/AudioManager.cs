@@ -44,6 +44,11 @@ public sealed class AudioManager : IDisposable
 
     private readonly IWavePlayer? _output;
 
+    /// <summary>
+    /// Indicates whether there is an output device to play audio on. If <c>false</c>, all playback is silently skipped.
+    /// </summary>
+    public bool OutputAvailable => _output != null;
+
     // Per-category sub-mixers, each fed through a volume bus into the master _mixer.
     private readonly MixingSampleProvider? _soundMixer, _musicMixer;
     private readonly VolumeSampleProvider? _soundBus, _musicBus;
