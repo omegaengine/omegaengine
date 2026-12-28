@@ -24,7 +24,11 @@ public class PostColorCorrectionShader : PostShader
     public float Brightness
     {
         get;
-        set => value.Clamp(0, 5).To(ref field, () => SetShaderParameter("Brightness", value));
+        set
+        {
+            value = value.Clamp(0, 5);
+            value.To(ref field, () => SetShaderParameter("Brightness", value));
+        }
     } = 1;
 
     /// <summary>
@@ -34,7 +38,11 @@ public class PostColorCorrectionShader : PostShader
     public float Contrast
     {
         get;
-        set => value.Clamp(-5, 5).To(ref field, () => SetShaderParameter("Contrast", value));
+        set
+        {
+            value = value.Clamp(-5, 5);
+            value.To(ref field, () => SetShaderParameter("Contrast", value));
+        }
     } = 1;
 
     /// <summary>
@@ -44,7 +52,11 @@ public class PostColorCorrectionShader : PostShader
     public float Saturation
     {
         get;
-        set => value.Clamp(-5, 5).To(ref field, () => SetShaderParameter("Saturation", value));
+        set
+        {
+            value = value.Clamp(-5, 5);
+            value.To(ref field, () => SetShaderParameter("Saturation", value));
+        }
     } = 1;
 
     /// <summary>
@@ -54,7 +66,11 @@ public class PostColorCorrectionShader : PostShader
     public float Hue
     {
         get;
-        set => value.Clamp(0, 360).To(ref field, () => SetShaderParameter("Hue", value));
+        set
+        {
+            value = value.Clamp(0, 360);
+            value.To(ref field, () => SetShaderParameter("Hue", value));
+        }
     }
 
     /// <summary>
