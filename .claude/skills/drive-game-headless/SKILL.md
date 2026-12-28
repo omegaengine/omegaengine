@@ -1,6 +1,6 @@
 ---
 name: drive-game-headless
-description: Launch and drive the Frame of Reference game window from PowerShell without a human — post key and mouse input to it, screenshot the client area, build savegame scenarios through the World model, and read back what a run did from the save it leaves. Use when a change has to be confirmed in the running game or a screenshot of it is wanted, and no unit test can cover it.
+description: Launch and drive the Frame of Reference game window without a human. Post key and mouse input to it, screenshot the client area, build savegame scenarios through the World model, and read back what a run did from the save it leaves. Use when a change has to be confirmed in the running game or a screenshot of it is wanted.
 ---
 
 # Driving Frame of Reference headlessly
@@ -31,10 +31,11 @@ including before/after comparisons against another commit, use the
 | Function | Purpose |
 |---|---|
 | `Invoke-GameRun { ... } [-Savegame <Name> \| -Map <Name>] [-Mod <Dir>] [-RemoveSlots <Name>] [-Width 1600] [-Height 900] [-Screen 0]` | The whole run: back up the user's `Resume` and `config\Settings.xml`; launch the Debug exe **windowed** at that client size, put it in the top left corner of monitor `-Screen` (`Move-GameWindow`) and wait until it has **finished loading**; run the block; close the game cleanly; put the backup back; delete `-RemoveSlots`. Returns the `[xml]` of the `Resume` the run wrote, or nothing with a warning if it wrote none. Refuses while the game is already running (it may be the user's), with a savegame, map or mod that does not exist (the game would block on a message box), and while an earlier backup was never restored |
-| `Wait-GameLog <Pattern> [-TimeoutSeconds 60]` | Wait until the running game logs a matching line, e.g. `'Enter InGame state'`. Only counts lines since the game started, the last input sent (`Send-GameKey`, `Send-GameClick`, `Send-GameWheel`, `Set-GameSlider`) or the last `Set-GameLogMark`, and moves past the line it returns, so a second call waits for a second occurrence |
+| `Wait-GameLog <Pattern> [-TimeoutSeconds 60]` | Wait until the running game logs a matching line, e.g. `'Enter InGame state'`. Only counts lines since the game started, the last input sent (`Send-GameKey`, `Send-GameText`, `Send-GameClick`, `Send-GameWheel`, `Set-GameSlider`) or the last `Set-GameLogMark`, and moves past the line it returns, so a second call waits for a second occurrence |
 | `Set-GameLogMark` | Make `Wait-GameLog` ignore everything logged so far, e.g. before letting game time pass without sending input |
 | `Send-GameKey <Key> [-HoldMilliseconds 50]` | Post `WM_KEYDOWN`/`WM_KEYUP` (key name from `System.Windows.Forms.Keys`); a longer hold auto-repeats like a real keyboard, e.g. to move the camera |
-| `Send-GameClick <X> <Y> [-Right] [-Park]` | Post a move, then button down/up at client coordinates; `-Park` moves the pointer off the control afterwards (`Hide-GamePointer`), so no tooltip or hover state comes up |
+| `Send-GameText <Text> [-Backspace 0]` | Type into the text box that has the focus (click it first, unless its dialog focuses it); `-Backspace` deletes that many characters before |
+| `Send-GameClick <X> <Y> [-Right] [-Double] [-Park]` | Post a move, then button down/up at client coordinates; `-Double` posts a double-click, which two separate clicks do not add up to; `-Park` moves the pointer off the control afterwards (`Hide-GamePointer`), so no tooltip or hover state comes up |
 | `Send-GameWheel <Notches> [-X] [-Y]` | Post mouse wheel notches; positive zooms in |
 | `Get-GameScreens` / `Move-GameWindow [-Screen 0]` | The monitors (primary first, then left to right), and moving the window to one of them |
 | `Set-GameSlider <X> <Y> [-Key End] [-Repeat 1]` | Set a slider: press on its thumb, post `End`/`Home`/`Right`/`Left` while held, let go (see below) |
@@ -71,6 +72,11 @@ better read from the outcome `Invoke-GameRun` returns than from pixels. Never
 use `Read-GameSave Resume` for this: a run that was killed or never entered a
 game leaves the user's own `Resume` there.
 
+The outcome only shows the end of a run. To compare states within one, e.g.
+before and after an entity reaches a waypoint, save in between under a name of
+your own (see "Working the GUI" below for the keys). Pass it to `-RemoveSlots`,
+unless a later run is to load it.
+
 ## Things that will bite you
 
 - **Saves are clobbered.** Portable-mode slots live in
@@ -81,7 +87,8 @@ game leaves the user's own `Resume` there.
 - **The window size is the run's, not the user's.** `Invoke-GameRun` rewrites
   `artifacts/Debug/net472/config/Settings.xml` to windowed mode at
   `-Width`/`-Height` before launching. Windows shrinks a window that does not
-  fit the screen, so check the size `Save-GameScreenshot` prints. Smaller
+  fit the screen, so check the size `Save-GameScreenshot` prints. All sizes and
+  coordinates are in real pixels, whatever the display scaling. Smaller
   windows make cheaper screenshots; for GUI layout checks pick a typical
   resolution, since the GUI scales with the window.
 - **Anything on top of the window ends up in screenshots**, since they copy
@@ -98,6 +105,11 @@ game leaves the user's own `Resume` there.
   exists. If no FrameOfReference is running and the backup is from an earlier
   session (compare its files' times and contents with the slots), it holds the
   user's files: put them back with `Restore-GameSaves`, then run again.
+- **Direct3D can become unavailable.** If the game fails to start with
+  `D3DERR_NOTAVAILABLE`, launching again does not help: stop, and tell the user
+  what is left unchecked. What causes it is not known. It has come up with
+  another game on this engine, after a few launches while several sessions were
+  working on the machine, and was gone again later.
 - **Loading takes a while after the window appears.** The map and its terrain
   load behind a splash, and input posted meanwhile is queued and fires later,
   once the screenshot meant to show it has already been taken.
@@ -164,13 +176,20 @@ menu screenshots differ too.
 GUI hotkeys and button names are in `content/GUI/**/*.xml` — read the dialog
 before guessing at keys or click coordinates. With a mod, search its `GUI/`
 folder as well: maps open dialogs that only the mod has, such as the main
-mod's `GUI/Tutorial/` and `GUI/Story/`. Control positions in the XML are
-in dialog space, and the GUI is scaled to the window, so they do not match
-screenshot pixels: locate click targets, and any region to scan for pixels, in
-a screenshot.
+mod's `GUI/Tutorial/` and `GUI/Story/`.
 
-Click coordinates are only known once you have seen the dialog, and shell state
-does not survive between calls, so work in two runs: a **scouting run** that
+Control positions in the XML are relative to the dialog, and the GUI is scaled
+to the window. For dialogs that float over the game, that scale is 1 as long as
+the window is no more than 1080 pixels high: add a control's position to the
+dialog's top left corner, which is at (25, 25) unless the dialog is opened with
+`Centered` or a `Location`. Mind the control's `AlignHorizontal` and
+`AlignVertical`, which change what its position is relative to. Dialogs with
+`Fullscreen="true"`, such as the main menu and the pause menu, are scaled at
+any size. For those, or if in doubt, locate click targets, and any region to
+scan for pixels, in a screenshot.
+
+Most click coordinates are only known once you have seen the dialog, and shell
+state does not survive between calls, so work in two runs: a **scouting run** that
 opens the dialog and screenshots it, then the **real run** with the coordinates
 read off that screenshot. Screenshot the dialog again just before confirming
 (e.g. before `Return`), to see what was actually selected.
@@ -191,6 +210,14 @@ At that size, dialog layouts and list highlights are still legible;
 - **Buttons:** prefer the hotkey from the dialog XML over a click. `Return`
   usually confirms and `Escape` closes (but see above for what `Escape` does
   under the mod's dialogs).
+- **Double-clicks:** use `Send-GameClick -Double`, for what a list does on one
+  (`<OnDoubleClick>` in the XML, e.g. loading a savegame) and for swinging the
+  camera to an entity.
+- **Text boxes:** click the box, then `Send-GameText`.
+- **Saving in mid-run:** `Escape` pauses, `S` opens the Save dialog with its
+  text box already focused, `Send-GameText` a name of your own, `Return` to
+  save, `Return` to confirm the message and `Escape` to go on. Leave about a
+  second between the steps.
 - **Sliders cannot be dragged** with posted input: OmegaGUI only follows a drag
   while the *physical* left button is down. A click on the track moves the
   value by a single step. Letting go of the thumb drops its keyboard focus, so

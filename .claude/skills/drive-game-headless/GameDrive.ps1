@@ -55,6 +55,10 @@ public static class GameWin {
     public static extern bool ShowWindow(IntPtr hWnd, int cmdShow);
     [DllImport("user32.dll")]
     public static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")]
+    public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+
+    public static readonly IntPtr DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = new IntPtr(-4);
 
     public const int SW_RESTORE = 9;
     public const uint SWP_NOSIZE = 0x0001, SWP_NOZORDER = 0x0004;
@@ -67,13 +71,17 @@ public static class GameWin {
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT { public int X, Y; }
 
-    public const uint WM_KEYDOWN = 0x0100, WM_KEYUP = 0x0101;
+    public const uint WM_KEYDOWN = 0x0100, WM_KEYUP = 0x0101, WM_CHAR = 0x0102;
     public const uint WM_MOUSEMOVE = 0x0200;
-    public const uint WM_LBUTTONDOWN = 0x0201, WM_LBUTTONUP = 0x0202;
+    public const uint WM_LBUTTONDOWN = 0x0201, WM_LBUTTONUP = 0x0202, WM_LBUTTONDBLCLK = 0x0203;
     public const uint WM_RBUTTONDOWN = 0x0204, WM_RBUTTONUP = 0x0205;
     public const uint WM_MOUSEWHEEL = 0x020A;
 }
 '@ -ErrorAction SilentlyContinue
+
+# Windows PowerShell is not DPI-aware. With display scaling, Windows would tell it scaled-down window sizes, and
+# screenshots would show only the top left part of the window
+[GameWin]::SetThreadDpiAwarenessContext([GameWin]::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) | Out-Null
 
 # The Debug build: what Start-Game launches and where its portable-mode saves live
 $GameRepoDir = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -316,7 +324,7 @@ function Read-GameLogLines {
 function Set-GameLogMark {
     <#
     .SYNOPSIS Makes Wait-GameLog ignore everything logged so far.
-    .DESCRIPTION Send-GameKey, Send-GameClick, Send-GameWheel and Set-GameSlider call this themselves. Call it before anything else that is to be waited for, e.g. before letting game time pass.
+    .DESCRIPTION Send-GameKey, Send-GameText, Send-GameClick, Send-GameWheel and Set-GameSlider call this themselves. Call it before anything else that is to be waited for, e.g. before letting game time pass.
     #>
     $script:GameLogMark = @(Read-GameLogLines).Count
 }
@@ -326,7 +334,7 @@ function Wait-GameLog {
     .SYNOPSIS Waits until the running game logs a line matching a pattern, and returns that line.
     .DESCRIPTION
     Only lines from the running process count, so earlier runs in the same log file never match. Of those, only
-    lines logged since the last Start-Game, input sent (Send-GameKey, Send-GameClick, Send-GameWheel, Set-GameSlider) or Set-GameLogMark count, and each
+    lines logged since the last Start-Game, input sent (Send-GameKey, Send-GameText, Send-GameClick, Send-GameWheel, Set-GameSlider) or Set-GameLogMark count, and each
     Wait-GameLog moves past the line it returns, so waiting for the same pattern twice waits for two occurrences.
     Useful markers: 'Game startup' (done loading, at startup), 'Enter InGame state' (a game has been entered,
     e.g. after pressing N in the main menu), 'Loading GUI dialog: PauseMenu' (a dialog has opened),
@@ -458,15 +466,17 @@ function Send-GameKey {
             catch { throw "'$Key' is not a System.Windows.Forms.Keys name, e.g. Escape, F1, D1, Space." }
     $handle = Get-GameWindow
     Set-GameLogMark
-    [GameWin]::PostMessage($handle, [GameWin]::WM_KEYDOWN, [IntPtr]$code, [IntPtr]0) | Out-Null
+    # The low word of lParam is the repeat count, always 1
+    [GameWin]::PostMessage($handle, [GameWin]::WM_KEYDOWN, [IntPtr]$code, [IntPtr]1) | Out-Null
     $release = (Get-Date).AddMilliseconds($HoldMilliseconds)
     Start-Sleep -Milliseconds ([Math]::Min($HoldMilliseconds, 50))
     while ((Get-Date) -lt $release) {
         # Bit 30 of lParam marks an auto-repeat: the key was already down
-        [GameWin]::PostMessage($handle, [GameWin]::WM_KEYDOWN, [IntPtr]$code, [IntPtr]0x40000000) | Out-Null
+        [GameWin]::PostMessage($handle, [GameWin]::WM_KEYDOWN, [IntPtr]$code, [IntPtr]0x40000001) | Out-Null
         Start-Sleep -Milliseconds 30
     }
-    [GameWin]::PostMessage($handle, [GameWin]::WM_KEYUP, [IntPtr]$code, [IntPtr]0) | Out-Null
+    # Bits 30 and 31 mark a release. Without them, Windows takes it for another press and types the character again
+    [GameWin]::PostMessage($handle, [GameWin]::WM_KEYUP, [IntPtr]$code, [IntPtr]0xC0000001) | Out-Null
 }
 
 function Send-GameWheel {
@@ -510,13 +520,17 @@ function Send-GameClick {
     .DESCRIPTION
     The pointer stays where the click left it, so a control's tooltip or hover state comes up a moment later and shows
     in screenshots. -Park moves it to the right edge of the client area afterwards (Hide-GamePointer).
+    -Double posts a double-click. Two separate clicks do not make one: Windows only turns real input into double-clicks.
     #>
     param(
         [Parameter(Mandatory)][int]$X,
         [Parameter(Mandatory)][int]$Y,
         [switch]$Right,
+        [switch]$Double,
         [switch]$Park
     )
+
+    if ($Right -and $Double) { throw "-Right and -Double cannot be combined." }
 
     $down = if ($Right) { [GameWin]::WM_RBUTTONDOWN } else { [GameWin]::WM_LBUTTONDOWN }
     $up = if ($Right) { [GameWin]::WM_RBUTTONUP } else { [GameWin]::WM_LBUTTONUP }
@@ -528,7 +542,34 @@ function Send-GameClick {
     Send-GameMouse $down $X $Y -Buttons 1
     Start-Sleep -Milliseconds 60
     Send-GameMouse $up $X $Y
+    if ($Double) {
+        # The second press arrives as a message of its own kind
+        Start-Sleep -Milliseconds 60
+        Send-GameMouse ([GameWin]::WM_LBUTTONDBLCLK) $X $Y -Buttons 1
+        Start-Sleep -Milliseconds 60
+        Send-GameMouse $up $X $Y
+    }
     if ($Park) { Hide-GamePointer }
+}
+
+function Send-GameText {
+    <#
+    .SYNOPSIS Types text into the text box that has the focus (click it first, unless its dialog focuses it).
+    .DESCRIPTION
+    Posts characters rather than keys, so it does not depend on the keyboard layout and needs no Shift, e.g. for "?".
+    -Backspace deletes that many characters first, to replace what is already there.
+    #>
+    param(
+        [Parameter(Mandatory)][AllowEmptyString()][string]$Text,
+        [int]$Backspace = 0
+    )
+
+    $handle = Get-GameWindow
+    Set-GameLogMark
+    foreach ($char in ("$([char]8)" * $Backspace + $Text).ToCharArray()) {
+        [GameWin]::PostMessage($handle, [GameWin]::WM_CHAR, [IntPtr][int]$char, [IntPtr]1) | Out-Null
+        Start-Sleep -Milliseconds 30
+    }
 }
 
 function Hide-GamePointer {
