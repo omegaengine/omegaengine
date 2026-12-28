@@ -10,6 +10,7 @@ using System.Drawing;
 using AwesomeAssertions;
 using OmegaEngine.Graphics.Cameras;
 using OmegaEngine.Graphics.Renderables;
+using OmegaEngine.Graphics.Shaders;
 using Xunit;
 
 namespace OmegaEngine.Graphics;
@@ -101,5 +102,29 @@ public class ViewTest : EngineTestBase
 
         var viewport = view.DepthView!.GetRenderTarget()!.Viewport;
         new Size(viewport.Width, viewport.Height).Should().Be(size);
+    }
+
+    [Fact]
+    public void TransparentViewIsOutputAfterTurningOffPostScreenEffects()
+    {
+        using var scene = new Scene();
+        var view = new View(scene, BuildCamera())
+        {
+            FullAlpha = 128,
+            BackgroundColor = Color.White,
+            PostShaders = {new PostColorCorrectionShader()}
+        };
+        Engine.Views.Add(new View(Color.Black));
+        Engine.Views.Add(view);
+
+        Engine.Effects.PostScreenEffects = true;
+        Render();
+        view.RenderedInLastFrame.Should().BeTrue();
+        ReadBackBufferPixel().R.Should().BeGreaterThan(0);
+
+        Engine.Effects.PostScreenEffects = false;
+        Render();
+        view.RenderedInLastFrame.Should().BeTrue();
+        ReadBackBufferPixel().R.Should().BeInRange(100, 150, "the view must still be output without post-screen effects");
     }
 }

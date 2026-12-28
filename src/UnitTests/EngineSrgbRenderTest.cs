@@ -91,24 +91,6 @@ public class EngineSrgbRenderTest : EngineTestBase
         pixel.B.Should().BeCloseTo(background.B, 2);
     }
 
-    private Color ReadBackBufferPixel()
-    {
-        var description = Engine.Device.GetBackBuffer(0, 0).Description;
-        using var systemSurface = Surface.CreateOffscreenPlain(
-            Engine.Device, description.Width, description.Height, description.Format, Pool.SystemMemory);
-        Engine.Device.GetRenderTargetData(Engine.Device.GetBackBuffer(0, 0), systemSurface);
-
-        var data = systemSurface.LockRectangle(LockFlags.ReadOnly).Data;
-        try
-        {
-            return Color.FromArgb(data.Read<int>());
-        }
-        finally
-        {
-            systemSurface.UnlockRectangle();
-        }
-    }
-
     [Fact]
     public void SrgbWriteDoesNotSurviveTheFrame()
     {

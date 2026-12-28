@@ -71,6 +71,17 @@ partial class View
 
     #region Apply post-screen shaders
     /// <summary>
+    /// Determines which <see cref="PostShaders"/> to apply in this frame
+    /// </summary>
+    private void UpdateEffectivePostShaders()
+    {
+        // Note: We need a separate list, because we have to be able to determine which is the last effective post-screen shader
+        _effectivePostShaders.Clear();
+        if (Engine.Effects.PostScreenEffects)
+            _effectivePostShaders.AddRange(_postShaders.Where(shader => shader.Enabled));
+    }
+
+    /// <summary>
     /// Applies <see cref="PostShaders"/> to the output
     /// </summary>
     /// <param name="sceneOnBackBuffer">
@@ -79,10 +90,6 @@ partial class View
     /// </param>
     protected virtual void ApplyPostShaders(bool sceneOnBackBuffer)
     {
-        // Note: We need a separate list, because we have to be able to determine which is the last effective post-screen shader
-        _effectivePostShaders.Clear();
-        _effectivePostShaders.AddRange(_postShaders.Where(shader => shader.Enabled));
-
         for (int i = 0; i < _effectivePostShaders.Count; i++)
         {
             var shader = _effectivePostShaders[i];

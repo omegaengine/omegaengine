@@ -7,12 +7,14 @@
  */
 
 using System;
+using System.Drawing;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 using NanoByte.Common.Storage;
 using OmegaEngine.Foundation.Storage;
 using OmegaEngine.Graphics.Shaders;
+using SlimDX.Direct3D9;
 using Xunit;
 
 namespace OmegaEngine;
@@ -77,6 +79,27 @@ public abstract class EngineTestBase : IDisposable
     {
         Engine.Target.Show(); // Nothing is rendered while the target is invisible
         Engine.Render(elapsedGameTime, noPresent: true);
+    }
+
+    /// <summary>
+    /// Reads the top-left pixel of the back buffer.
+    /// </summary>
+    protected Color ReadBackBufferPixel()
+    {
+        var description = Engine.Device.GetBackBuffer(0, 0).Description;
+        using var systemSurface = Surface.CreateOffscreenPlain(
+            Engine.Device, description.Width, description.Height, description.Format, Pool.SystemMemory);
+        Engine.Device.GetRenderTargetData(Engine.Device.GetBackBuffer(0, 0), systemSurface);
+
+        var data = systemSurface.LockRectangle(LockFlags.ReadOnly).Data;
+        try
+        {
+            return Color.FromArgb(data.Read<int>());
+        }
+        finally
+        {
+            systemSurface.UnlockRectangle();
+        }
     }
 
     public virtual void Dispose()

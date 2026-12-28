@@ -326,12 +326,15 @@ partial class View
             // Activate render-to-texture for external render targets and alpha blending
             bool sceneOnBackBuffer = !TextureRenderTarget && FullAlpha == 0;
 
+            // Affects how the scene is rendered, so must happen first
+            UpdateEffectivePostShaders();
+
             // Render scene
             if (sceneOnBackBuffer) RenderSceneToBackBuffer();
             else RenderSceneToTexture();
 
             // Post-screen shaders
-            if (Engine.Effects.PostScreenEffects && PostShaders.Count > 0)
+            if (_effectivePostShaders.Count > 0)
             {
                 using (new ProfilerEvent("Applying post-screen shaders"))
                     ApplyPostShaders(sceneOnBackBuffer);
