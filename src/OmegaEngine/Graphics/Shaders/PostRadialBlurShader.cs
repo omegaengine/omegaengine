@@ -18,9 +18,9 @@ public class PostRadialBlurShader : PostShader
 {
     #region Properties
     /// <summary>
-    /// The minimum range at which to start blur sampling - values between 0 and 10
+    /// The minimum range at which to start blur sampling - values between 0 and 10, 1 for the original image size
     /// </summary>
-    [DefaultValue(5.0f), Description("The minimum range at which to start blur sampling - values between 0 and 10")]
+    [DefaultValue(1.0f), Description("The minimum range at which to start blur sampling - values between 0 and 10, 1 for the original image size")]
     public float BlurStart
     {
         get;
@@ -29,7 +29,7 @@ public class PostRadialBlurShader : PostShader
             value = value.Clamp(0, 10);
             value.To(ref field, () => SetShaderParameter("BlurStart", value));
         }
-    } = 5.0f;
+    } = 1.0f;
 
     /// <summary>
     /// How wide a blur sampling is - higher value = more blurry image - values between -1 and 1
