@@ -173,28 +173,39 @@ public record CpuParticlePreset
             float gravity = Gravity.Length();
             var (firstDistance, firstVelocity) = Drift(0, gravity, LowerParameters1.Friction, UpperParameters1.LifeTime);
             var (secondDistance, _) = Drift(firstVelocity, gravity, LowerParameters2.Friction, UpperParameters2.LifeTime);
-            float maxDistance = SpawnRadius + firstDistance + secondDistance;
+            float drift = firstDistance + secondDistance;
 
             // Speed a particle can have picked up while being pushed through the repel range, which carries it on in any direction
             float repelVelocity = (float)Math.Sqrt(2 * Math.Max(EmitterRepelSpeed, 0) * Math.Max(EmitterRepelRange, 0));
             var (firstRepel, carriedRepel) = Drift(repelVelocity, 0, LowerParameters1.Friction, UpperParameters1.LifeTime);
             var (secondRepel, _) = Drift(carriedRepel, 0, LowerParameters2.Friction, UpperParameters2.LifeTime);
 
+            // Random acceleration makes the velocity perform a random walk, so the distance covered grows with time^1.5 (exceeded only by rare outliers)
+            float lifeTime = Math.Max(UpperParameters1.LifeTime, 0) + Math.Max(UpperParameters2.LifeTime, 0);
+            float randomDistance = RandomAcceleration * lifeTime * (float)Math.Sqrt(lifeTime);
+
             return new(
-                // Move half the way in gravity direction, handle first half of repelling force
-                center: gravity > 0 ? Gravity / gravity * (maxDistance / 2f - EmitterRepelRange) : new(),
-                // Encapsulate the entire gravity area, handle second half of repelling force
-                radius: maxDistance / 2 + EmitterRepelRange + firstRepel + secondRepel);
+                // Gravity moves the spawn area along a straight line
+                center: gravity > 0 ? Gravity / gravity * (drift / 2) : new(),
+                // Everything else may move or extend particles in any direction
+                radius: drift / 2 + SpawnRadius + EmitterRepelRange + firstRepel + secondRepel + randomDistance + MaxParticleRadius);
         }
     }
 
     /// <summary>
-    /// The radius of a sphere enclosing the largest particle billboard at spawn time, in any orientation.
+    /// The radius of a sphere enclosing the largest particle billboard, in any orientation.
     /// </summary>
     private float MaxParticleRadius
         => Math.Max(
-            Math.Max(LowerParameters1.Size, UpperParameters1.Size),
-            Math.Max(LowerParameters2.Size, UpperParameters2.Size)) * (float)Math.Sqrt(0.5); // Half the diagonal of a unit quad
+            MaxSize(LowerParameters1, UpperParameters1),
+            MaxSize(LowerParameters2, UpperParameters2)) * (float)Math.Sqrt(0.5); // Half the diagonal of a unit quad
+
+    /// <summary>
+    /// The largest size a particle can reach during one of its lives. Ignores growth for infinite lifetimes.
+    /// </summary>
+    private static float MaxSize(CpuParticleParameters lower, CpuParticleParameters upper)
+        => Math.Max(lower.Size, upper.Size)
+         + Math.Max(Math.Max(lower.DeltaSize, upper.DeltaSize), 0) * Math.Max(upper.LifeTime, 0);
 
     /// <summary>
     /// Calculates how far a particle travels under constant acceleration while friction slows it down.

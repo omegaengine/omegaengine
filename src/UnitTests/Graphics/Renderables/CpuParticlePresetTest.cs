@@ -61,6 +61,63 @@ public class CpuParticlePresetTest
         sphere.Radius.Should().BeGreaterThanOrEqualTo(2, "the largest billboard is 4 units wide");
     }
 
+    [Fact]
+    public void BoundingSphereWithFiniteLifetimeCoversBillboards()
+    {
+        var sphere = new CpuParticlePreset().CalculateBoundingSphere();
+
+        sphere.Center.Should().Be(new Vector3());
+        sphere.Radius.Should().BeGreaterThanOrEqualTo(7.07f, "the billboards are 10 units wide");
+    }
+
+    [Fact]
+    public void BoundingSphereWithFiniteLifetimeCoversGrowingBillboards()
+    {
+        var preset = new CpuParticlePreset
+        {
+            LowerParameters1 = new() {LifeTime = 2, Size = 1, DeltaSize = 1},
+            UpperParameters1 = new() {LifeTime = 2, Size = 1, DeltaSize = 3}
+        };
+
+        preset.CalculateBoundingSphere().Radius.Should().BeGreaterThanOrEqualTo(4.94f, "the billboards grow to a width of 7 units");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.5)]
+    [InlineData(10)]
+    public void BoundingSphereWithFiniteLifetimeCoversSpawnArea(float gravity)
+    {
+        var parameters = new CpuParticleParameters {LifeTime = 1, Size = 2};
+        var preset = new CpuParticlePreset
+        {
+            LowerParameters1 = parameters,
+            UpperParameters1 = parameters,
+            SpawnRadius = 5,
+            Gravity = new(0, 0, -gravity)
+        };
+
+        var sphere = preset.CalculateBoundingSphere();
+        sphere.Radius.Should().BeGreaterThanOrEqualTo(sphere.Center.Length() + 5 + 1.41f, "particles can spawn on any side of the emitter");
+    }
+
+    [Fact]
+    public void BoundingSphereWithFiniteLifetimeCoversRandomAcceleration()
+    {
+        const float lifeTime = 4, randomAcceleration = 3;
+        var parameters = new CpuParticleParameters {LifeTime = lifeTime};
+        var preset = new CpuParticlePreset
+        {
+            LowerParameters1 = parameters,
+            UpperParameters1 = parameters,
+            RandomAcceleration = randomAcceleration
+        };
+
+        // Root mean square distance of a particle whose velocity performs a random walk
+        float typicalDistance = randomAcceleration * (float)System.Math.Sqrt(lifeTime * lifeTime * lifeTime / 5);
+        preset.CalculateBoundingSphere().Radius.Should().BeGreaterThanOrEqualTo(2 * typicalDistance);
+    }
+
     [Theory]
     [InlineData(1e-3f)]
     [InlineData(1e3f)]
@@ -85,7 +142,7 @@ public class CpuParticlePresetTest
                 UpperParameters1 = new() {LifeTime = 2, Friction = 0.5f, Size = 2},
                 LowerParameters2 = new() {LifeTime = 1, Friction = 1, Size = 3},
                 UpperParameters2 = new() {LifeTime = 1, Friction = 1, Size = 3},
-                SpawnRadius = 0.5f, EmitterRepelRange = 1, EmitterRepelSpeed = 2, Gravity = new(0, 0, -3)
+                SpawnRadius = 0.5f, EmitterRepelRange = 1, EmitterRepelSpeed = 2, Gravity = new(0, 0, -3), RandomAcceleration = 1
             }
         ];
 
