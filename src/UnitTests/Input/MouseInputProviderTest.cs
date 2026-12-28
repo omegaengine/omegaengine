@@ -80,6 +80,71 @@ public class MouseInputProviderTest : IDisposable
     }
 
     [Fact]
+    public void ReportsAreaSelection()
+    {
+        _control.Down(MouseButtons.Left);
+        _control.MoveTo(100);
+        _control.Up(MouseButtons.Left, 100);
+
+        _receiver.Commands.Should().Equal("Selecting", "Selected 100");
+    }
+
+    [Theory]
+    [InlineData(MouseButtons.Left, MouseButtons.Right)]
+    [InlineData(MouseButtons.Right, MouseButtons.Left)]
+    public void EndingNavigationWithBothButtonsIsNeitherSelectionNorClick(MouseButtons releasedFirst, MouseButtons releasedLast)
+    {
+        _control.Down(MouseButtons.Left);
+        _control.Down(MouseButtons.Right);
+        _control.MoveTo(100);
+        _control.Up(releasedFirst, 100);
+        _control.Up(releasedLast, 100);
+
+        _receiver.Commands.Should().Equal("Navigate");
+    }
+
+    [Theory]
+    [InlineData(MouseButtons.Left, MouseButtons.Right)]
+    [InlineData(MouseButtons.Right, MouseButtons.Left)]
+    public void PressingAnotherButtonAfterDraggingDoesNotCauseClick(MouseButtons releasedFirst, MouseButtons releasedLast)
+    {
+        _control.Down(MouseButtons.Right);
+        _control.MoveTo(100);
+        _control.Down(MouseButtons.Left, 100);
+        _control.Up(releasedFirst, 100);
+        _control.Up(releasedLast, 100);
+
+        _receiver.Commands.Should().Equal("Navigate");
+    }
+
+    [Fact]
+    public void PressingAnotherButtonFinishesAreaSelection()
+    {
+        _control.Down(MouseButtons.Left);
+        _control.MoveTo(100);
+        _control.Down(MouseButtons.Right, 100);
+        _control.MoveTo(200);
+        _control.Up(MouseButtons.Right, 200);
+        _control.Up(MouseButtons.Left, 200);
+
+        _receiver.Commands.Should().Equal("Selecting", "Selected 100", "Navigate");
+    }
+
+    [Fact]
+    public void ReportsClickAfterPreviousDrag()
+    {
+        _control.Down(MouseButtons.Right);
+        _control.MoveTo(100);
+        _control.Up(MouseButtons.Right, 100);
+        _receiver.Commands.Clear();
+
+        _control.Down(MouseButtons.Left, 100);
+        _control.Up(MouseButtons.Left, 100);
+
+        _receiver.Commands.Should().Equal("Click Left");
+    }
+
+    [Fact]
     public void ForgetsButtonReleasedWithoutReceivers()
     {
         _control.Down(MouseButtons.Right);

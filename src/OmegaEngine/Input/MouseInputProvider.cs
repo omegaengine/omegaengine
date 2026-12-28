@@ -87,6 +87,10 @@ public class MouseInputProvider : InputProvider
 
     private MouseButtons _pressedButtons;
     private bool _isDragging;
+
+    /// <summary>Whether the mouse was dragged at any point since the first of the currently pressed buttons was pressed.</summary>
+    private bool _hasDragged;
+
     private InputAction? _activeAction;
 
     private bool _cursorCaptured;
@@ -132,6 +136,11 @@ public class MouseInputProvider : InputProvider
     {
         if (!HasReceivers) return;
 
+        // Pressing another button ends an area selection in progress
+        if (_isDragging && _activeAction is AreaSelection)
+            OnAreaSelection(new(_origMouseLoc, _totalMouseDelta), done: true, accumulate: Control.ModifierKeys.HasFlag(Keys.Control));
+
+        if (_pressedButtons == MouseButtons.None) _hasDragged = false;
         _pressedButtons |= e.Button;
         _activeAction = _pressedButtons switch
         {
@@ -164,7 +173,7 @@ public class MouseInputProvider : InputProvider
             (Math.Abs(_totalMouseDelta.Width) > ClickAccuracy ||
              Math.Abs(_totalMouseDelta.Height) > ClickAccuracy))
         {
-            _isDragging = true;
+            _isDragging = _hasDragged = true;
 
             if (_activeAction is Navigation { CaptureCursor: true })
                 CaptureCursor();
@@ -209,22 +218,16 @@ public class MouseInputProvider : InputProvider
         _pressedButtons &= ~e.Button;
         bool accumulate = Control.ModifierKeys.HasFlag(Keys.Control);
 
-        if (e.Button == MouseButtons.Left && _pressedButtons == MouseButtons.None)
-        {
-            if (_isDragging)
-            {
-                OnAreaSelection(new(_origMouseLoc, _totalMouseDelta), done: true, accumulate);
-            }
-            else
-            { // The mouse didn't move more than a click, so this is a click
-                OnClick(e, accumulate);
-            }
-        }
-
-        if (e.Button == MouseButtons.Right && _pressedButtons == MouseButtons.None && !_isDragging) OnClick(e, accumulate: true);
-
         if (_pressedButtons == MouseButtons.None)
         {
+            if (_isDragging && _activeAction is AreaSelection)
+                OnAreaSelection(new(_origMouseLoc, _totalMouseDelta), done: true, accumulate);
+            else if (!_hasDragged)
+            { // The mouse didn't move more than a click, so this is a click
+                if (e.Button == MouseButtons.Left) OnClick(e, accumulate);
+                else if (e.Button == MouseButtons.Right) OnClick(e, accumulate: true);
+            }
+
             _isDragging = false;
             _activeAction = null;
             _totalMouseDelta = default;
