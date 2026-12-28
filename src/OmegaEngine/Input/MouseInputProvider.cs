@@ -119,6 +119,15 @@ public class MouseInputProvider : InputProvider
         ReleaseCursor();
     }
 
+    /// <inheritdoc/>
+    public override void RemoveReceiver(IInputReceiver receiver)
+    {
+        base.RemoveReceiver(receiver);
+
+        // Don't keep the cursor hidden while nobody is listening
+        if (!HasReceivers) ForceReleaseCursor();
+    }
+
     private void MouseDown(object sender, MouseEventArgs e)
     {
         if (!HasReceivers) return;
@@ -194,7 +203,8 @@ public class MouseInputProvider : InputProvider
 
     private void MouseUp(object sender, MouseEventArgs e)
     {
-        if (!HasReceivers) return;
+        // Ignore buttons whose press was not tracked, e.g. because there were no receivers at the time
+        if (!_pressedButtons.HasFlag(e.Button)) return;
 
         _pressedButtons &= ~e.Button;
         bool accumulate = Control.ModifierKeys.HasFlag(Keys.Control);

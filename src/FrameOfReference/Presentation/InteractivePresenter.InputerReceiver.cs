@@ -64,6 +64,11 @@ partial class InteractivePresenter
     }
 
     /// <summary>
+    /// Discards an area selection that is still in progress. Call this when the presenter stops receiving input.
+    /// </summary>
+    public void CancelAreaSelection() => _selectionRectangle = null;
+
+    /// <summary>
     /// Projects a 2D screen rectangle on to the <see cref="Presenter.Terrain"/>, forming a convex quadrangle.
     /// </summary>
     private Quadrangle GetTerrainArea(Rectangle area)

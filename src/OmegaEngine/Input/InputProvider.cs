@@ -36,7 +36,7 @@ public abstract class InputProvider : IDisposable
     /// Removes an object that no longer wishes to be notified about navigational commands.
     /// </summary>
     /// <param name="receiver">The object to no longer receive the commands.</param>
-    public void RemoveReceiver(IInputReceiver receiver) => _receivers.Remove(receiver);
+    public virtual void RemoveReceiver(IInputReceiver receiver) => _receivers.Remove(receiver);
 
     /// <summary>
     /// Raises all registered <see cref="IInputReceiver.Navigate"/>s.

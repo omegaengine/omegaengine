@@ -78,6 +78,7 @@ public abstract class InGameBase : SessionStateBase
         {
             _isPaused = true;
             game.RemoveInputReceiver(_presenter);
+            _presenter.CancelAreaSelection();
             _presenter.DimDown();
             game.GuiManager.CloseAll();
             game.LoadDialog("PauseMenu", options: new() {Modal = true});
