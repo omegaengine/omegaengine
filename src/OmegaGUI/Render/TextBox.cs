@@ -365,6 +365,7 @@ public class TextBox : Control
                         {
                             // Deleting one character
                             textData.Text = textData.Text.Remove(caretPosition, 1);
+                            textData.SelectionStart = caretPosition; // Was reset by changing the text
                             RaiseChangedEvent(this, true);
                         }
                     }
