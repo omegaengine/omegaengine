@@ -70,6 +70,15 @@ public abstract class EngineTestBase : IDisposable
         }
     }
 
+    /// <summary>
+    /// Renders a single frame.
+    /// </summary>
+    protected void Render(double elapsedGameTime = 0)
+    {
+        Engine.Target.Show(); // Nothing is rendered while the target is invisible
+        Engine.Render(elapsedGameTime, noPresent: true);
+    }
+
     public virtual void Dispose()
     {
         Engine.Cache.Clean();

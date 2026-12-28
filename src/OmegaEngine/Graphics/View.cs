@@ -101,7 +101,11 @@ public partial class View : EngineElement, IFrameResettable, IViewpoint
                 }
             }
 
-            value.To(ref field, UpdateViewport);
+            value.To(ref field, delegate
+            {
+                // Otherwise handled by OnEngineSet()
+                if (IsEngineSet) UpdateViewport();
+            });
         }
     }
 
@@ -481,9 +485,9 @@ public partial class View : EngineElement, IFrameResettable, IViewpoint
     {
         base.OnEngineSet();
 
-        // Calculate the effective viewport and continuously update it, if it is fullscreen
+        // Calculate the effective viewport and continuously update it, since it depends on the size of the back buffer
         UpdateViewport();
-        if (Area == Rectangle.Empty) Engine.DeviceReset += UpdateViewport;
+        Engine.DeviceReset += UpdateViewport;
     }
     #endregion
 
