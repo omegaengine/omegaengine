@@ -309,7 +309,8 @@ partial class View
         {
             PreRender?.Invoke();
 
-            Engine.Device.Viewport = _viewport;
+            // Render targets apply their own viewport
+            if (!TextureRenderTarget) Engine.Device.Viewport = _viewport;
             Engine.State.CullMode = InvertCull ? Cull.Clockwise : Cull.Counterclockwise;
 
             // Setup fog

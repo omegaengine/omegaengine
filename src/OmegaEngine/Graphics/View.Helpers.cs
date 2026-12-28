@@ -55,6 +55,9 @@ partial class View
             // Convert the area rectangle to a viewport
             _viewport = new() {X = Area.X, Y = Area.Y, Width = Area.Width, Height = Area.Height, MaxZ = 1};
 
+            // The size of a texture does not depend on the back buffer
+            if (TextureRenderTarget) return;
+
             // Trim the viewport size if it sticks over the edge
             if (_viewport.X + _viewport.Width > Engine.RenderSize.Width)
                 _viewport.Width = Engine.RenderSize.Width - _viewport.X;

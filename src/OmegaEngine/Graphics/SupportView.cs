@@ -44,8 +44,8 @@ public abstract class SupportView(View baseView, Camera camera)
     /// <inheritdoc/>
     internal override void Render()
     {
-        // Keep the size in sync with the base view
-        Area = new(new(), BaseView.Area.Size);
+        // Keep the size in sync with the effective size of the base view
+        Area = new(new(), BaseView.Camera.Size);
 
         base.Render();
     }

@@ -45,4 +45,61 @@ public class ViewTest : EngineTestBase
         view.RenderedInLastFrame.Should().BeTrue();
         view.ViewportCenter.Should().Be(new Point(80, 60));
     }
+
+    [Fact]
+    public void TextureViewMayBeLargerThanBackBuffer()
+    {
+        var size = new Size(1024, 1024);
+        var lazyBody = Model.Box(Engine, XMaterial.Default, new(2, 2, 2));
+        using var lazyScene = new Scene {Positionables = {lazyBody}};
+        var lazyView = new LazyView(lazyScene, BuildCamera(), size) {BackgroundColor = Color.Blue};
+
+        var body = Model.Box(Engine, XMaterial.Default, new(2, 2, 2));
+        body.RequiredViews.Add(lazyView);
+        using var scene = new Scene {Positionables = {body}};
+        Engine.Views.Add(new View(scene, BuildCamera()) {ChildViews = {lazyView}});
+
+        Render();
+
+        body.RenderCount.Should().BeGreaterThan(0);
+        lazyBody.RenderCount.Should().BeGreaterThan(0);
+        lazyView.Camera.Size.Should().Be(size, "the projection must match the shape of the texture rather than the window");
+    }
+
+    [Fact]
+    public void SupportViewKeepsProjectionOfTrimmedBaseView()
+    {
+        var body = Model.Box(Engine, XMaterial.Default, new(2, 2, 2));
+        using var scene = new Scene {Positionables = {body}};
+        var view = new View(scene, BuildCamera(), new(100, 0, 400, 400));
+        Engine.Views.Add(view);
+        view.SetupDepth();
+        Engine.Effects.PostScreenEffects = true;
+
+        var sizeWhileRendering = Size.Empty;
+        view.PreRender += () => sizeWhileRendering = view.Camera.Size;
+
+        Render();
+
+        body.RenderCount.Should().Be(2, "both the view and its depth map should be rendered");
+        sizeWhileRendering.Should().Be(new Size(Engine.RenderSize.Width - 100, Engine.RenderSize.Height), "the camera is shared between both views");
+    }
+
+    [Fact]
+    public void SupportViewOfFullscreenViewFollowsResizedBackBuffer()
+    {
+        using var scene = new Scene();
+        var view = new View(scene, BuildCamera());
+        Engine.Views.Add(view);
+        view.SetupDepth();
+        Engine.Effects.PostScreenEffects = true;
+        Render();
+
+        var size = new Size(160, 120);
+        Engine.Config = Engine.Config with {TargetSize = size};
+        Render();
+
+        var viewport = view.DepthView!.GetRenderTarget()!.Viewport;
+        new Size(viewport.Width, viewport.Height).Should().Be(size);
+    }
 }
