@@ -24,6 +24,7 @@ public class VertexGroup : PositionableRenderable
     private VertexBuffer? _vb;
     private readonly int _vertexCount;
 
+    private short[]? _indexes;
     private IndexBuffer? _ib;
     private readonly XMaterial _material;
     private readonly PrimitiveType _primitiveType;
@@ -137,15 +138,8 @@ public class VertexGroup : PositionableRenderable
     /// <param name="indexes">An array of indexes for the index buffer; <c>null</c> for no indexes</param>
     private void Initialize(short[]? indexes)
     {
-        #region Index Buffer
-        int effectiveVertexes;
-        if (indexes != null)
-        {
-            _ib = Engine.Device.CreateIndexBuffer(indexes);
-            effectiveVertexes = indexes.Length;
-        }
-        else effectiveVertexes = _vertexCount;
-        #endregion
+        _indexes = indexes;
+        int effectiveVertexes = indexes?.Length ?? _vertexCount;
 
         #region Primitive Type
         // Plausibility checks
@@ -257,6 +251,7 @@ public class VertexGroup : PositionableRenderable
         base.OnEngineSet();
 
         _vb = _buildVertexBuffer();
+        if (_indexes != null) _ib = Engine.Device.CreateIndexBuffer(_indexes);
 
         // Calculate bounding bodies
         BoundingSphere = _vb!.ComputeBoundingSphere(_vertexCount);

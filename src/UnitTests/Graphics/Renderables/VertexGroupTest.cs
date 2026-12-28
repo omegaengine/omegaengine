@@ -8,6 +8,7 @@
 
 using System.Drawing;
 using AwesomeAssertions;
+using OmegaEngine.Graphics.Cameras;
 using OmegaEngine.Graphics.VertexDecl;
 using SlimDX.Direct3D9;
 using Xunit;
@@ -40,5 +41,27 @@ public class VertexGroupTest : EngineTestBase
         group.Engine = Engine;
 
         group.BoundingSphere.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void RendersWithIndexBuffer()
+    {
+        PositionColored[] vertexes =
+        [
+            new(-1000, -1000, 0, Color.White),
+            new(-1000, 1000, 0, Color.White),
+            new(1000, 1000, 0, Color.White),
+            new(1000, -1000, 0, Color.White)
+        ];
+        short[] indexes = [0, 1, 2, 2, 3, 0, 0, 2, 1, 2, 0, 3]; // Visible from both sides
+        var group = new VertexGroup(PrimitiveType.TriangleList, vertexes, indexes);
+
+        using var scene = new Scene {Positionables = {group}};
+        Engine.Views.Add(new View(scene, new ArcballCamera {Radius = 20, NearClip = 1, FarClip = 100}));
+
+        Render();
+
+        group.RenderCount.Should().Be(1);
+        ReadBackBufferPixel().R.Should().BeGreaterThan(200, "the quad should fill the entire screen");
     }
 }
