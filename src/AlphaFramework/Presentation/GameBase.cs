@@ -50,6 +50,7 @@ public abstract class GameBase(SettingsBase settings, string name, Icon? icon = 
         settings.Graphics.Changed += ApplyGraphicsSettings;
         settings.Audio.Changed += ApplyAudioSettings;
 
+        ApplyControlsSettings();
         ApplyGraphicsSettings();
         ApplyAudioSettings();
 
