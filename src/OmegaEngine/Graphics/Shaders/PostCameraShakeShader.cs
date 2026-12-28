@@ -45,7 +45,7 @@ public class PostCameraShakeShader : PostShader
         set
         {
             value = value.Clamp();
-            value.To(ref field, () => SetShaderParameter("Shakiness", value));
+            value.To(ref field, () => SetShaderParameter("Shake", value));
         }
     } = 0.25f;
 
