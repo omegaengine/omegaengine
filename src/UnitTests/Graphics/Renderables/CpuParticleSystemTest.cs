@@ -8,6 +8,7 @@
 
 using System.Collections.Generic;
 using AwesomeAssertions;
+using OmegaEngine.Assets;
 using OmegaEngine.Graphics.Cameras;
 using Xunit;
 
@@ -75,6 +76,41 @@ public class CpuParticleSystemTest : EngineTestBase
         system.ForEachFirstLifeParticle(_ => count++);
         count.Should().Be(10, "particles should be spawned for one frame, not once per view");
     }
+
+    [Fact]
+    public void ReplacingPresetReloadsTextures()
+    {
+        var system = new CpuParticleSystem {Preset = new() {Particle1Texture = "point.png"}};
+        using var scene = new Scene {Positionables = {system}};
+        AddView(scene);
+        Render();
+        GetTexture("point.png").ReferenceCount.Should().Be(1);
+
+        system.Preset = new(); // Uses the default texture
+        Render();
+
+        system.RenderCount.Should().Be(1);
+        GetTexture("point.png").ReferenceCount.Should().Be(0);
+        GetTexture("fire.png").ReferenceCount.Should().Be(1);
+    }
+
+    [Fact]
+    public void ChangingSharedPresetReloadsTexturesForAllSystems()
+    {
+        var preset = new CpuParticlePreset {Particle1Texture = "point.png"};
+        using var scene = new Scene {Positionables = {new CpuParticleSystem {Preset = preset}, new CpuParticleSystem {Preset = preset}}};
+        AddView(scene);
+        Render();
+        GetTexture("point.png").ReferenceCount.Should().Be(2);
+
+        preset.Particle1Texture = "smoke.png";
+        Render();
+
+        GetTexture("point.png").ReferenceCount.Should().Be(0);
+        GetTexture("smoke.png").ReferenceCount.Should().Be(2);
+    }
+
+    private XTexture GetTexture(string name) => XTexture.Get(Engine, System.IO.Path.Combine("Particles", name))!;
 
     private void AddView(Scene scene)
         => Engine.Views.Add(new View(scene, new ArcballCamera {Radius = 20, NearClip = 1, FarClip = 100}));

@@ -316,10 +316,18 @@ public class CpuParticleSystem : PositionableRenderable
     internal void ForEachFirstLifeParticle(Action<CpuParticle> action) => _firstLifeParticles.ForEach(action);
 
     /// <summary>
-    /// Loads the textures for the <see cref="CpuParticle"/> sprites
+    /// The names of the textures <see cref="_material1"/> and <see cref="_material2"/> were loaded for.
+    /// </summary>
+    private (string Texture1, string Texture2) _loadedTextures;
+
+    /// <summary>
+    /// Loads the textures for the <see cref="CpuParticle"/> sprites if they have not been loaded yet or have changed
     /// </summary>
     private void UpdateSpriteTextures()
     {
+        var textures = (Preset.Particle1Texture, Preset.Particle2Texture);
+        if (textures == _loadedTextures) return;
+
         // Release previous textures
         _material1.ReleaseReference();
         _material2.ReleaseReference();
@@ -327,7 +335,7 @@ public class CpuParticleSystem : PositionableRenderable
         _material1 = LoadSpriteMaterial(Preset.Particle1Texture);
         _material2 = LoadSpriteMaterial(Preset.Particle2Texture);
 
-        Preset.TexturesDirty = false;
+        _loadedTextures = textures;
     }
 
     /// <summary>
@@ -368,7 +376,7 @@ public class CpuParticleSystem : PositionableRenderable
         base.Render(context);
 
         // Reload textures when they change
-        if (Preset.TexturesDirty) UpdateSpriteTextures();
+        UpdateSpriteTextures();
 
         // Note: Particle systems are never lit, and there is no user clip plane here, even if camera.ClipPlane is set.
         // Fixed-function draws with world-space clip planes make drivers mis-clip subsequent shader draws that use clip-space planes (e.g. terrain blocks vanishing in water views).

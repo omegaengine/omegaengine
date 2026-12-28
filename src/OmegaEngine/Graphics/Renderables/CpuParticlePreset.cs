@@ -23,11 +23,6 @@ namespace OmegaEngine.Graphics.Renderables;
 public record CpuParticlePreset
 {
     /// <summary>
-    /// Flag indicating that <see cref="Particle1Texture"/> and/or <see cref="Particle2Texture"/> have changed and need to be reloaded
-    /// </summary>
-    internal bool TexturesDirty;
-
-    /// <summary>
     /// The lower values of the range of parameters used to spawn new particles
     /// </summary>
     [Browsable(false)]
@@ -133,7 +128,7 @@ public record CpuParticlePreset
     /// The ID of the texture to place on the particles
     /// </summary>
     [Category("Render"), Description("The ID of the texture to place on the particles")]
-    public string Particle1Texture { get; set => value.To(ref field, ref TexturesDirty); } = "fire.png";
+    public string Particle1Texture { get; set; } = "fire.png";
 
     /// <summary>
     /// The level of transparency from 0 (solid) to 255 (invisible),
@@ -146,7 +141,7 @@ public record CpuParticlePreset
     /// The ID of the texture to place on the particles during their "second life"
     /// </summary>
     [DefaultValue(""), Category("Render"), Description("The ID of the texture to place on the particles during their \"second life\"")]
-    public string Particle2Texture { get; set => value.To(ref field, ref TexturesDirty); } = "";
+    public string Particle2Texture { get; set; } = "";
 
     /// <summary>
     /// The level of transparency from 0 (solid) to 255 (invisible) for particles' "second life",
