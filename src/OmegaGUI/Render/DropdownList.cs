@@ -240,8 +240,7 @@ public class DropdownList : Button
                         {
                             focusedIndex--;
                             selectedIndex = focusedIndex;
-                            if (!isComboOpen)
-                                RaiseChangedEvent(this, true);
+                            RaiseChangedEvent(this, true);
                         }
                         return true;
                     }
@@ -252,8 +251,7 @@ public class DropdownList : Button
                         {
                             focusedIndex++;
                             selectedIndex = focusedIndex;
-                            if (!isComboOpen)
-                                RaiseChangedEvent(this, true);
+                            RaiseChangedEvent(this, true);
                         }
                         return true;
                     }
