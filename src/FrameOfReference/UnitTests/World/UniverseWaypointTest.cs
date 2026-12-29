@@ -90,6 +90,26 @@ public class UniverseWaypointTest
         waypoint.ArrivalTimeSpecified.Should().BeTrue();
     }
 
+    [Fact]
+    public void MakeAllNpcPreservesWaypointOrigin()
+    {
+        using var tempDir = new TemporaryDirectory("omegaengine-test");
+        _entity.IsPlayerControlled = true;
+        var session = CreateSessionWithMap(tempDir);
+        _universe.PlayerMove(_entity, target: new(500, 100));
+        session.UpdateTo(1);
+
+        _universe.MakeAllNpc();
+        session = SaveAndLoad(session, tempDir);
+
+        var entity = session.Universe.GetEntity("Walker")!;
+        entity.Waypoints[0].Position.Should().Be(entity.Position);
+        entity.Waypoints[0].OriginPosition.Should().Be(new Vector2(100, 100));
+
+        session.UpdateTo(-0.1);
+        entity.Position.Should().Be(new Vector2(100, 100));
+    }
+
     /// <summary>
     /// Creates a session for <see cref="_universe"/> with a map file that terrain data can be loaded from.
     /// </summary>

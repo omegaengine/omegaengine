@@ -181,7 +181,11 @@ public sealed partial class Universe : CoordinateUniverse<Vector2>
             // Prevent characters from finishing last pathfinding command after player control was removed
             foreach (var openWaypoint in entity.Waypoints.Where(x => !x.ArrivalTimeSpecified))
             {
+                // Preserve the recorded origin when changing the position
+                bool originPositionSpecified = openWaypoint.OriginPositionSpecified;
                 openWaypoint.Position = entity.Position;
+                openWaypoint.OriginPositionSpecified = originPositionSpecified;
+
                 openWaypoint.ArrivalTime = GameTime;
             }
         }
