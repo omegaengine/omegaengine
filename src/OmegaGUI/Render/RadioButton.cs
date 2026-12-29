@@ -42,6 +42,14 @@ public class RadioButton : CheckBox
     }
 
     /// <summary>
+    /// Sets the checked state, clears the rest of the group if checked and fires the event if necessary
+    /// </summary>
+    protected override void SetCheckedInternal(bool ischecked, bool fromInput)
+    {
+        SetCheckedInternal(ischecked, clearGroup: true, fromInput);
+    }
+
+    /// <summary>
     /// Sets the checked state and fires the event if necessary
     /// </summary>
     protected virtual void SetCheckedInternal(bool ischecked, bool clearGroup, bool fromInput)
@@ -58,7 +66,7 @@ public class RadioButton : CheckBox
     /// </summary>
     public override void OnHotKey()
     {
-        SetCheckedInternal(true, true);
+        SetCheckedInternal(true, fromInput: true);
     }
 
     /// <summary>
