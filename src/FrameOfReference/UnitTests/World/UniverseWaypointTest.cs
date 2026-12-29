@@ -110,6 +110,23 @@ public class UniverseWaypointTest
         entity.Position.Should().Be(new Vector2(100, 100));
     }
 
+    [Fact]
+    public void MakeAllNpcStopsWalkingUnits()
+    {
+        _entity.IsPlayerControlled = true;
+        var session = new Session(_universe);
+        _universe.PlayerMove(_entity, target: new(500, 100));
+        session.UpdateTo(1);
+        var positionAtStop = _entity.Position;
+
+        _universe.MakeAllNpc();
+        session.UpdateTo(1.5);
+        _entity.Position.Should().Be(positionAtStop);
+
+        session.UpdateTo(-0.1);
+        _entity.Position.Should().Be(new Vector2(100, 100));
+    }
+
     /// <summary>
     /// Creates a session for <see cref="_universe"/> with a map file that terrain data can be loaded from.
     /// </summary>
