@@ -89,12 +89,16 @@ public partial class LanguageEditor : UndoCloneTab<XmlDictionary>
     /// <inheritdoc/>
     protected override void OnDelete()
     {
-        if (dataGrid.SelectedRows.Count > 0)
+        bool removed = false;
+        foreach (DataGridViewRow row in dataGrid.SelectedRows)
         {
-            foreach (DataGridViewRow row in dataGrid.SelectedRows)
-                dataGrid.Rows.Remove(row);
-            OnChange();
+            // The placeholder for adding new rows cannot be removed
+            if (row.IsNewRow) continue;
+
+            dataGrid.Rows.Remove(row);
+            removed = true;
         }
+        if (removed) OnChange();
     }
 
     /// <inheritdoc/>
