@@ -123,7 +123,7 @@ public partial class ButtonStyle : ICloneable
     /// The distance to the lower right corner of the area in the texture file to use for the fill layer
     /// </summary>
     [Description("The distance to the lower right corner of the area in the texture file to use for the fill layer"), Category("Fill layer")]
-    public Size FillTextureSize { get; set; } = new(252, 54);
+    public Size FillTextureSize { get; set; } = new(116, 54);
 
     [XmlIgnore, Category("Fill layer"), Description("The color of the fill layer in its normal state")]
     public Color FillMouseOverColor { get => FillColorMouseOver; set => FillColorMouseOver = value; }
@@ -148,17 +148,22 @@ public partial class ButtonStyle : ICloneable
 
         ButtonElement = new();
         ButtonElement.SetTexture(textureNumber, new(ButtonTextureLocation, ButtonTextureSize));
-        ButtonElement.SetFont(0, TextColorNormal.ToColor4(), DrawTextFormat.Center | DrawTextFormat.VerticalCenter);
+        SetFont(ButtonElement);
         ButtonElement.TextureColor.States[(int)ControlState.Normal] = ButtonColorNormal.ToColor4();
         ButtonElement.TextureColor.States[(int)ControlState.Pressed] = ButtonColorPressed.ToColor4();
-        ButtonElement.FontColor.States[(int)ControlState.Normal] = TextColorNormal.ToColor4();
-        ButtonElement.FontColor.States[(int)ControlState.MouseOver] = TextColorMouseOver.ToColor4();
 
         FillElement = new();
         FillElement.SetTexture(textureNumber, new(FillTextureLocation, FillTextureSize), Render.Dialog.TransparentWhite);
+        SetFont(FillElement); // The text is drawn again on top of the fill layer
         FillElement.TextureColor.States[(int)ControlState.MouseOver] = FillColorMouseOver.ToColor4();
         FillElement.TextureColor.States[(int)ControlState.Pressed] = FillColorPressed.ToColor4();
         FillElement.TextureColor.States[(int)ControlState.Focus] = FillColorFocus.ToColor4();
+    }
+
+    private void SetFont(Element element)
+    {
+        element.SetFont(0, TextColorNormal.ToColor4(), DrawTextFormat.Center | DrawTextFormat.VerticalCenter);
+        element.FontColor.States[(int)ControlState.MouseOver] = TextColorMouseOver.ToColor4();
     }
     #endregion
 }

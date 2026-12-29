@@ -198,7 +198,7 @@ public partial class Button : ButtonBase
         {
             ButtonStyle style = Parent.GetButtonStyle(_customStyle);
             _button[Render.Button.ButtonLayer] = style.ButtonElement;
-            _button[Render.Button.FillLayer] = style.ButtonElement;
+            _button[Render.Button.FillLayer] = style.FillElement;
         }
 
         // Setup event hooks
