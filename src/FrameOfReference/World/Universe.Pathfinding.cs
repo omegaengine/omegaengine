@@ -160,7 +160,10 @@ partial class Universe
     /// <summary>
     /// Makes an <see cref="Entity"/> move towards a <paramref name="target"/> using pathfinding.
     /// </summary>
-    private void StartMoving(Entity entity, Vector2 target)
+    /// <param name="entity">The entity to move.</param>
+    /// <param name="target">The position to move to.</param>
+    /// <param name="reverse"><c>true</c> if the entity is walking back to where it started off (used for time running backwards).</param>
+    private void StartMoving(Entity entity, Vector2 target, bool reverse = false)
     {
         #region Sanity checks
         if (entity == null) throw new ArgumentNullException(nameof(entity));
@@ -184,12 +187,15 @@ partial class Universe
         using var _ = new TimedLogEvent($"Calculating path from {entity.Position} to {target}");
 
         // Get path and cancel if none was found
-        var pathNodes = _pathfinder.FindPath(GetScaledPosition(entity.Position), GetScaledPosition(target));
+        var pathNodes = _pathfinder.FindPath(GetScaledPosition(entity.Position), GetScaledPosition(target))?.ToList();
         if (pathNodes == null)
         {
             entity.CurrentPath = null;
             return;
         }
+
+        // Skip the grid node next to the origin, so that the entity does not overshoot it and then turn around
+        if (reverse && pathNodes.Count >= 2) pathNodes.RemoveAt(pathNodes.Count - 2);
 
         // Store path data in entity
         var pathLeader = new StoredPath<Vector2> {Target = target};
@@ -268,7 +274,8 @@ partial class Universe
             }
 
             StartMoving(entity,
-                target: elapsedGameTime >= 0 ? waypoint.Position : waypoint.OriginPosition);
+                target: elapsedGameTime >= 0 ? waypoint.Position : waypoint.OriginPosition,
+                reverse: elapsedGameTime < 0);
         }
 
         entity.ActiveWaypointIndex = index;

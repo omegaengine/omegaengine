@@ -82,14 +82,7 @@ public sealed partial class Entity : EntityBase<Vector2, EntityTemplate>
     public override void Update(double elapsedTime)
     {
         if (CurrentPath != null)
-        {
-            if (elapsedTime < 0)
-            {
-                UpdatePathfinding(-elapsedTime);
-                Rotation += 180;
-            }
-            else UpdatePathfinding(elapsedTime);
-        }
+            UpdatePathfinding(Math.Abs(elapsedTime), reverse: elapsedTime < 0);
     }
 
     /// <summary>
@@ -141,7 +134,8 @@ public sealed partial class Entity : EntityBase<Vector2, EntityTemplate>
     /// Perform movements queued up in pathfinding.
     /// </summary>
     /// <param name="elapsedTime">How much game time in seconds has elapsed since this method was last called. Must be positive!</param>
-    private void UpdatePathfinding(double elapsedTime)
+    /// <param name="reverse"><c>true</c> to make the entity walk backwards (used for time running backwards).</param>
+    private void UpdatePathfinding(double elapsedTime, bool reverse)
     {
         if (TemplateData?.Movement is not {} movement) return;
 
@@ -197,9 +191,9 @@ public sealed partial class Entity : EntityBase<Vector2, EntityTemplate>
             }
         } while (loop);
 
-        // Make the entity face the direction it is walking in (unless it's the last step)
+        // Make the entity face the direction it is walking in, or the opposite when in reverse (unless it's the last step)
         if (CurrentPath != null)
-            Rotation = ((float)Math.Atan2(posDifference.Y, posDifference.X)).RadianToDegree() - 90;
+            Rotation = ((float)Math.Atan2(posDifference.Y, posDifference.X)).RadianToDegree() + (reverse ? 90 : -90);
     }
     #endregion
 }
