@@ -419,7 +419,7 @@ public abstract partial class Control : ICloneable
     /// <summary>
     /// (Re-)applies <see cref="TextColor"/> to the control's rendered elements, e.g. after (re-)generating or after clearing a previous override
     /// </summary>
-    internal void ApplyTextColor()
+    internal virtual void ApplyTextColor()
     {
         if (DXControl == null) return;
 

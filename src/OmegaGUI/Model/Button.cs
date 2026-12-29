@@ -24,6 +24,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Xml.Serialization;
+using OmegaEngine.Foundation.Light;
 
 namespace OmegaGUI.Model;
 
@@ -231,5 +232,15 @@ public partial class Button : ButtonBase
 
     /// <inheritdoc/>
     protected override void OnLayoutUpdated() => UpdateImage();
+
+    /// <inheritdoc/>
+    internal override void ApplyTextColor()
+    {
+        base.ApplyTextColor();
+
+        // Without an override use the color of the style rather than the default of the dialog
+        if (_button != null && ColorText == default(XColor) && StyleValid)
+            _button.SetFontColor(Parent.GetButtonStyle(_customStyle).TextColorNormal.ToColor4());
+    }
     #endregion
 }
