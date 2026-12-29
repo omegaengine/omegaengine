@@ -269,10 +269,11 @@ public sealed partial class EditorPresenter : InteractivePresenter
     {
         var boundingBoxes =
             (from positionable in RenderablesSync.Representations
-             where positionable.Pickable && positionable.BoundingBox.HasValue
+             where positionable.Pickable && (positionable.BoundingBox.HasValue || positionable.BoundingSphere.HasValue)
              // ReSharper disable once PossibleInvalidOperationException
-             select positionable.BoundingBox.Value.Transform(Renderables.LocalTransformOf(positionable)))
+             select (positionable.BoundingBox ?? BoundingBox.FromSphere(positionable.BoundingSphere.Value)).Transform(Renderables.LocalTransformOf(positionable)))
            .ToList();
+        if (boundingBoxes.Count == 0) return new();
 
         return new()
         {
