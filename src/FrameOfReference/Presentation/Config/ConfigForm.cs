@@ -32,8 +32,8 @@ internal partial class ConfigForm : Form
     {
         InitializeComponent();
 
-        foreach (FieldInfo field in typeof(Settings).GetFields(BindingFlags.Public | BindingFlags.Instance))
-            listBox.Items.Add(field.GetValue(settings)!);
+        foreach (PropertyInfo property in typeof(Settings).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            listBox.Items.Add(property.GetValue(settings)!);
     }
 
     private void listBox_SelectedIndexChanged(object sender, EventArgs e)
