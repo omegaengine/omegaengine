@@ -741,6 +741,10 @@ public class Dialog
                         BitwiseUtils.HiWord((uint)lParam.ToInt32()));
                 }
 
+                // Unlike all other mouse messages, this one uses screen instead of client coordinates
+                if (msg == WindowMessage.MouseWheel)
+                    mousePoint = DialogManager.Target.PointToClient(mousePoint);
+
                 // Offset mouse point
                 mousePoint.X -= dialogX;
                 mousePoint.Y -= dialogY;
