@@ -66,7 +66,7 @@ public partial class CheckBox : ButtonBase
     [XmlAttribute]
     public virtual bool Checked
     {
-        get => IsChecked;
+        get => _checkbox?.IsChecked ?? IsChecked;
         set
         {
             IsChecked = value;
@@ -107,13 +107,7 @@ public partial class CheckBox : ButtonBase
         if (!string.IsNullOrEmpty(OnClick))
             _checkbox.Click += delegate { Parent.RaiseEvent(OnClick, $"{Name}_Click"); };
         if (!string.IsNullOrEmpty(OnChanged))
-        {
-            _checkbox.Changed += delegate
-            {
-                IsChecked = _checkbox.IsChecked;
-                Parent.RaiseEvent(OnChanged, $"{Name}_Changed");
-            };
-        }
+            _checkbox.Changed += delegate { Parent.RaiseEvent(OnChanged, $"{Name}_Changed"); };
     }
     #endregion
 }

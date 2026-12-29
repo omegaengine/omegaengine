@@ -119,14 +119,11 @@ public partial class Slider : Control
 
         // Setup event hooks
         SetupMouseEvents();
-        if (!string.IsNullOrEmpty(OnChanged))
+        _slider.Changed += delegate
         {
-            _slider.Changed += delegate
-            {
-                ControlValue = _slider.Value;
-                Parent.RaiseEvent(OnChanged, $"{Name}_Changed");
-            };
-        }
+            ControlValue = _slider.Value;
+            Parent.RaiseEvent(OnChanged, $"{Name}_Changed");
+        };
     }
     #endregion
 }

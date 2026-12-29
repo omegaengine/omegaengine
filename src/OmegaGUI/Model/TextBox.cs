@@ -96,14 +96,11 @@ public partial class TextBox : Label
         SetupMouseEvents();
         if (!string.IsNullOrEmpty(OnEnter))
             _editBox.Enter += delegate { Parent.RaiseEvent(OnEnter, $"{Name}_Enter"); };
-        if (!string.IsNullOrEmpty(OnChanged))
+        _editBox.Changed += delegate
         {
-            _editBox.Changed += delegate
-            {
-                ControlText = _editBox.Text;
-                Parent.RaiseEvent(OnChanged, $"{Name}_Changed");
-            };
-        }
+            ControlText = _editBox.Text;
+            Parent.RaiseEvent(OnChanged, $"{Name}_Changed");
+        };
     }
     #endregion
 }
