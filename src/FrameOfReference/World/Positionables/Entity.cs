@@ -67,7 +67,8 @@ public sealed partial class Entity : EntityBase<Vector2, EntityTemplate>
     /// <summary>
     /// The <see cref="Waypoints"/> index of the <see cref="Waypoint"/> this entity is currently moving towards; -1 for no <see cref="Waypoint"/>.
     /// </summary>
-    [XmlAttribute, DefaultValue(-1), Browsable(false)]
+    /// <remarks>Is not serialized/stored.</remarks>
+    [XmlIgnore, Browsable(false)] // CurrentPath is not stored either and an index without a path would be mistaken for an arrival
     public int ActiveWaypointIndex { get; set; } = -1;
 
     /// <summary>
