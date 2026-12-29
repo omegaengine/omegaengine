@@ -52,6 +52,9 @@ public partial class ScrollBar : Slider
             _scrollbar?.ScrollTo(value);
         }
     }
+
+    /// <inheritdoc/>
+    protected override void UpdateRange() => _scrollbar?.SetTrackRange(Min, Max);
     #endregion
 
     #region Constructor

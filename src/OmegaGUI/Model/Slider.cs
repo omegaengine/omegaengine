@@ -53,7 +53,7 @@ public partial class Slider : Control
         set
         {
             _min = value;
-            _slider?.SetRange(_min, _max);
+            UpdateRange();
         }
     }
 
@@ -69,9 +69,14 @@ public partial class Slider : Control
         set
         {
             _max = value;
-            _slider?.SetRange(_min, _max);
+            UpdateRange();
         }
     }
+
+    /// <summary>
+    /// Transfers <see cref="Min"/> and <see cref="Max"/> to the <see cref="OmegaGUI.Render"/> control
+    /// </summary>
+    protected virtual void UpdateRange() => _slider?.SetRange(_min, _max);
 
     protected int ControlValue;
 
