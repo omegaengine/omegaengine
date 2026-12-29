@@ -245,7 +245,7 @@ public class Dialog
         // Element for the caption
         //-------------------------------------
         captionElement = new();
-        captionElement.SetFont(0, defaultTextColor, DrawTextFormat.Center | DrawTextFormat.VerticalCenter);
+        captionElement.SetFont(0, defaultTextColor, DrawTextFormat.Center | DrawTextFormat.VerticalCenter | DrawTextFormat.SingleLine);
         captionElement.SetTexture(0, Rectangle.FromLTRB(17, 269, 241, 287));
         captionElement.TextureColor.States[(int)ControlState.Normal] = WhiteColorValue;
         captionElement.FontColor.States[(int)ControlState.Normal] = defaultTextColor;
@@ -345,7 +345,7 @@ public class Dialog
         // DropdownList - Main
         //-------------------------------------
         e.SetTexture(0, Rectangle.FromLTRB(7, 81, 247, 123));
-        e.SetFont(0, defaultTextColor, DrawTextFormat.Left | DrawTextFormat.VerticalCenter);
+        e.SetFont(0, defaultTextColor, DrawTextFormat.Left | DrawTextFormat.VerticalCenter | DrawTextFormat.SingleLine);
         e.TextureColor.States[(int)ControlState.Normal] = new(0.8f, 0.8f, 0.8f, 0.55f);
         e.TextureColor.States[(int)ControlState.Focus] = new(0.95f, 0.95f, 0.95f, 0.6f);
         e.TextureColor.States[(int)ControlState.Disabled] = new(0.8f, 0.8f, 0.8f, 0.25f);
@@ -373,7 +373,7 @@ public class Dialog
         // DropdownList - Dropdown
         //-------------------------------------
         e.SetTexture(0, Rectangle.FromLTRB(13, 123, 241, 160));
-        e.SetFont(0, FieldTextColor, DrawTextFormat.Left | DrawTextFormat.Top);
+        e.SetFont(0, FieldTextColor, DrawTextFormat.Left | DrawTextFormat.Top | DrawTextFormat.SingleLine);
         // Assign the element
         SetDefaultElement(ControlType.DropdownList, DropdownList.DropdownLayer, e);
 
@@ -381,7 +381,7 @@ public class Dialog
         // DropdownList - Selection
         //-------------------------------------
         e.SetTexture(0, Rectangle.FromLTRB(12, 163, 239, 183));
-        e.SetFont(0, defaultTextColor, DrawTextFormat.Left | DrawTextFormat.Top);
+        e.SetFont(0, defaultTextColor, DrawTextFormat.Left | DrawTextFormat.Top | DrawTextFormat.SingleLine);
         // Assign the element
         SetDefaultElement(ControlType.DropdownList, DropdownList.SelectionLayer, e);
 
@@ -467,7 +467,7 @@ public class Dialog
         //   7 - lower border
         //   8 - lower right border
         SetFont(1, "Arial", 18, FontWeight.Normal);
-        e.SetFont(1, FieldTextColor, DrawTextFormat.Left | DrawTextFormat.Top);
+        e.SetFont(1, FieldTextColor, DrawTextFormat.Left | DrawTextFormat.Top | DrawTextFormat.SingleLine);
 
         // Assign the styles
         e.SetTexture(0, Rectangle.FromLTRB(14, 90, 241, 113));
@@ -493,7 +493,7 @@ public class Dialog
         // Listbox - Main
         //-------------------------------------
         e.SetTexture(0, Rectangle.FromLTRB(13, 123, 241, 160));
-        e.SetFont(0, FieldTextColor, DrawTextFormat.Left | DrawTextFormat.Top);
+        e.SetFont(0, FieldTextColor, DrawTextFormat.Left | DrawTextFormat.Top | DrawTextFormat.SingleLine);
         // Assign the element
         SetDefaultElement(ControlType.ListBox, ListBox.MainLayer, e);
 
@@ -501,7 +501,7 @@ public class Dialog
         // Listbox - Selection
         //-------------------------------------
         e.SetTexture(0, Rectangle.FromLTRB(16, 166, 240, 183));
-        e.SetFont(0, defaultTextColor, DrawTextFormat.Left | DrawTextFormat.Top);
+        e.SetFont(0, defaultTextColor, DrawTextFormat.Left | DrawTextFormat.Top | DrawTextFormat.SingleLine);
         // Assign the element
         SetDefaultElement(ControlType.ListBox, ListBox.SelectionLayer, e);
         // ReSharper restore BitwiseOperatorOnEnumWihtoutFlags
@@ -1539,25 +1539,11 @@ public class Dialog
         }
     }
 
-    /// <summary>Draws some text, wrapping it between words if it is too wide for <paramref name="rect"/></summary>
-    public void DrawWrappedText(string text, Element element, Rectangle rect, bool shadow = false)
-    {
-        if (element == null) throw new ArgumentNullException(nameof(element));
-
-        // The text already contains all required line breaks, so prevent the font from adding its own
-        DrawText(GetFont(element.FontIndex).WrapText(text, rect.Width), element, rect, shadow, element.textFormat & ~DrawTextFormat.WordBreak);
-    }
-
     /// <summary>Draw's some text</summary>
     public void DrawText(string text, Element element, Rectangle rect, bool shadow)
     {
         if (element == null) throw new ArgumentNullException(nameof(element));
 
-        DrawText(text, element, rect, shadow, element.textFormat);
-    }
-
-    private void DrawText(string text, Element element, Rectangle rect, bool shadow, DrawTextFormat format)
-    {
         // No need to draw fully transparant layers
         if (element.FontColor.Current.A == 0)
             return; // Nothing to do
@@ -1578,11 +1564,11 @@ public class Dialog
                 (element.FontColor.Current.R + element.FontColor.Current.G + element.FontColor.Current.B > 1.5f) ?
                     Color.Black : Color.Gray;
 
-            font.DrawString(DialogManager.Sprite, text, shadowRect, format, shadowColor.ToArgb());
+            font.DrawString(DialogManager.Sprite, text, shadowRect, element.textFormat, shadowColor.ToArgb());
         }
 
         font.DrawString(DialogManager.Sprite, text,
-            screenRect, format, element.FontColor.Current.ToArgb());
+            screenRect, element.textFormat, element.FontColor.Current.ToArgb());
     }
 
     /// <summary>Draw a sprite</summary>

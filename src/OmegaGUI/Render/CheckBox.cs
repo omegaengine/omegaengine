@@ -125,7 +125,7 @@ public class CheckBox : Button
 
         // Draw sprite/text of checkbox
         parentDialog.DrawSprite(e, buttonRect);
-        parentDialog.DrawWrappedText(textData, e, textRect);
+        parentDialog.DrawText(textData, e, textRect);
 
         if (!isBoxChecked)
             state = ControlState.Hidden;

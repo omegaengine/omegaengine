@@ -37,6 +37,12 @@ public sealed class GuiFont
     /// <summary>The width of a tab stop in pixels.</summary>
     private readonly float _tabWidth;
 
+    /// <summary>The maximum number of entries in <see cref="_wrapCache"/>, to prevent dynamic text from growing it indefinitely.</summary>
+    private const int MaxWrapCacheSize = 512;
+
+    /// <summary>The lines of previously wrapped texts, to avoid wrapping them again on every frame.</summary>
+    private readonly Dictionary<(string text, int width, DrawTextFormat format), string[]> _wrapCache = [];
+
     /// <summary>
     /// The height of a line of text in pixels.
     /// </summary>
@@ -78,7 +84,7 @@ public sealed class GuiFont
         #endregion
 
         var lines = Layout(text, rect.Width, format);
-        int height = lines.Count * LineHeight;
+        int height = lines.Length * LineHeight;
 
         float y = rect.Top;
         if (format.HasFlag(DrawTextFormat.Bottom)) y = rect.Bottom - height;
@@ -116,42 +122,32 @@ public sealed class GuiFont
         var lines = Layout(text, width: 0, format);
         float width = 0;
         foreach (string line in lines) width = Math.Max(width, MeasureLine(line, format));
-        return new(0, 0, (int)MathF.Ceiling(width), lines.Count * LineHeight);
+        return new(0, 0, (int)MathF.Ceiling(width), lines.Length * LineHeight);
     }
 
     /// <summary>
     /// Splits text into lines, at line breaks and (with <see cref="DrawTextFormat.WordBreak"/>) between words that would exceed the <paramref name="width"/>.
     /// </summary>
-    private List<string> Layout(string text, int width, DrawTextFormat format)
+    internal string[] Layout(string text, int width, DrawTextFormat format)
     {
         if (format.HasFlag(DrawTextFormat.SingleLine))
             return [text.Replace("\r", "").Replace('\n', ' ')];
 
-        var lines = new List<string>();
-        foreach (string paragraph in text.Replace("\r\n", "\n").Split('\n'))
-        {
-            if (!format.HasFlag(DrawTextFormat.WordBreak) || width <= 0 || MeasureLine(paragraph, format) <= width)
-            {
-                lines.Add(paragraph);
-                continue;
-            }
+        if (!format.HasFlag(DrawTextFormat.WordBreak) || width <= 0)
+            return SplitLines(text);
 
-            // Greedily add words to the current line until the next one would not fit anymore
-            string current = "";
-            foreach (string word in paragraph.Split(' '))
-            {
-                string candidate = current.Length == 0 ? word : current + " " + word;
-                if (current.Length > 0 && MeasureLine(candidate, format) > width)
-                {
-                    lines.Add(current);
-                    current = word;
-                }
-                else current = candidate;
-            }
-            lines.Add(current);
+        if (!_wrapCache.TryGetValue((text, width, format), out var lines))
+        {
+            if (_wrapCache.Count >= MaxWrapCacheSize) _wrapCache.Clear();
+
+            lines = SplitLines(TextWrapper.Wrap(text, width, line => (int)MathF.Ceiling(MeasureLine(line, format))));
+            _wrapCache.Add((text, width, format), lines);
         }
         return lines;
     }
+
+    private static string[] SplitLines(string text)
+        => text.Replace("\r\n", "\n").Split('\n');
 
     /// <summary>
     /// Measures the width of a single line of text.
