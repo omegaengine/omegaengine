@@ -145,6 +145,9 @@ public sealed partial class Entity : EntityBase<Vector2, EntityTemplate>
     {
         if (TemplateData?.Movement is not {} movement) return;
 
+        // The distance that can still be walked in this interval
+        double remainingDistance = elapsedTime * movement.Speed;
+
         bool loop;
         Vector2 posDifference;
         do
@@ -158,16 +161,13 @@ public sealed partial class Entity : EntityBase<Vector2, EntityTemplate>
             posDifference = nextNodePos - Position;
             float differenceLength = posDifference.Length();
 
-            // Calculate how much of the distance should be walked in this interval
-            var movementFactor = (float)(elapsedTime * movement.Speed / differenceLength);
-
-            if (movementFactor >= 1)
-            { // This move will skip past the current node
+            if (remainingDistance >= differenceLength)
+            { // This move will reach or skip past the current node
                 // Remove the node from the list
                 CurrentPath.PathNodes.Dequeue();
 
-                // Subtract the amount of time the rest of the distance to the node would have taken
-                elapsedTime -= differenceLength / movement.Speed;
+                // Subtract the distance to the node
+                remainingDistance -= differenceLength;
 
                 if (CurrentPath.PathNodes.Count == 0)
                 { // No further nodes, go to final target
@@ -184,13 +184,14 @@ public sealed partial class Entity : EntityBase<Vector2, EntityTemplate>
                 }
                 else
                 { // Continue with next node
+                    Position = nextNodePos;
                     loop = true;
                 }
             }
             else
             { // We need to move a part of the way to the next node
                 // Move the entity
-                Position += posDifference * movementFactor;
+                Position += posDifference * (float)(remainingDistance / differenceLength);
 
                 loop = false;
             }
