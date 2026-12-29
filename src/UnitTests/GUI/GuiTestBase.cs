@@ -11,12 +11,14 @@ using System.Windows.Forms;
 using NanoByte.Common.Native;
 using OmegaEngine;
 using OmegaGUI.Model;
+using Xunit;
 
 namespace OmegaGUI;
 
 /// <summary>
 /// Base class for tests that need a live <see cref="OmegaGUI.GuiManager"/>.
 /// </summary>
+[Collection("GUI")] // Prevents tests from running in parallel, since D3DX crashes when creating fonts on multiple threads
 public abstract class GuiTestBase : EngineTestBase
 {
     /// <summary>The GUI system under test.</summary>
