@@ -62,27 +62,6 @@ public sealed partial class ModSelectorForm : Form
 
     //--------------------//
 
-    #region Helpers
-    /// <summary>
-    /// Displays a message box for an exception, unwrapping it to be more usefull if it comes from XML serialization.
-    /// </summary>
-    /// <param name="ex">The exception to report.</param>
-    private void ReportPotentialXmlError(InvalidOperationException ex)
-    {
-        if (ex.Source.StartsWith("System.Xml", StringComparison.Ordinal) && ex.InnerException != null)
-        {
-            string postion = ex.Message.GetRightPartAtFirstOccurrence('(').GetLeftPartAtFirstOccurrence(')');
-            string message = $"{Resources.FileDamaged}\nXML ({postion}): {ex.InnerException.Message}";
-            Msg.Inform(this, message, MsgSeverity.Warn);
-            return;
-        }
-
-        Msg.Inform(this, ex.Message, MsgSeverity.Warn);
-    }
-    #endregion
-
-    //--------------------//
-
     #region Open mod
     private void OpenMod(string path)
     {
@@ -107,10 +86,10 @@ public sealed partial class ModSelectorForm : Form
             Msg.Inform(this, Resources.InvalidFilePath, MsgSeverity.Warn);
             return;
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidDataException ex)
         {
-            ReportPotentialXmlError(ex);
-            throw;
+            Msg.Inform(this, $"{Resources.FileDamaged}\n{ex.Message}", MsgSeverity.Warn);
+            return;
         }
         catch (IOException ex)
         {
