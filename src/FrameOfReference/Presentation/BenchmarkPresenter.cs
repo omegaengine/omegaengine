@@ -171,7 +171,7 @@ public sealed class BenchmarkPresenter : Presenter
 
         // Store results
         _statistics.TestCases[_testCaseCounter].AverageFps = (float)(frames / elapsedTime);
-        _statistics.TestCases[_testCaseCounter].AverageFrameMs = (float)(elapsedTime / frames);
+        _statistics.TestCases[_testCaseCounter].AverageFrameMs = (float)(elapsedTime * 1000 / frames);
 
         // Log a frame with all details
         Engine.Performance.LogFrame(Path.Combine(_resultDir, $"test-case{_testCaseCounter}.xml"));
