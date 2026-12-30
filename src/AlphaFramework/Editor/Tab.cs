@@ -127,6 +127,18 @@ public abstract class Tab : UserControl
     }
 
     /// <summary>
+    /// Returns the innermost control on the tab that has the focus; <c>null</c> if the focus is elsewhere.
+    /// </summary>
+    private Control? GetFocusedControl()
+    {
+        if (!ContainsFocus) return null;
+
+        Control control = this;
+        while (control is IContainerControl {ActiveControl: {} active}) control = active;
+        return control;
+    }
+
+    /// <summary>
     /// Set the focus back to the default control on the tab
     /// </summary>
     protected void FocusDefaultControl()
@@ -158,7 +170,7 @@ public abstract class Tab : UserControl
     {}
 
     /// <summary>
-    /// Called when the user wants to close this tab, before checking for unsaved changes. Applies input that has not been applied yet, e.g., because the control still has the focus.
+    /// Called when the user wants to close this tab, before checking for unsaved changes, and before saving. Applies input that has not been applied yet, e.g., because the control still has the focus.
     /// </summary>
     /// <remarks>
     /// Overrides should set <see cref="Changed"/> if there is input that cannot be applied, e.g., because it is invalid, so that the user is asked before it is discarded.
@@ -409,6 +421,14 @@ public abstract class Tab : UserControl
     /// <returns><c>true</c> if file was saved, <c>false</c> if an error occurred or saving was canceled</returns>
     public bool SaveFile()
     {
+        // Menus and hotkeys do not take the focus, so there may still be input that has not been applied yet
+        var focusedControl = GetFocusedControl();
+        OnCommitInput();
+
+        // Let the user continue where they left off, or as close to it as possible, since e.g. a PropertyGrid hides its input box after applying the input
+        while (focusedControl is {CanFocus: false}) focusedControl = focusedControl.Parent;
+        focusedControl?.Focus();
+
         try
         {
             OnSaveFile();
