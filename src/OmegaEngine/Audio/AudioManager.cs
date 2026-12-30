@@ -30,7 +30,8 @@ public sealed class AudioManager : IDisposable
         {
             using var enumerator = new MMDeviceEnumerator();
             using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-            return device.AudioClient.MixFormat.SampleRate;
+            using var client = device.CreateAudioClient();
+            return client.MixFormat.SampleRate;
         }
         #region Error handling
         catch (Exception ex)
@@ -155,7 +156,7 @@ public sealed class AudioManager : IDisposable
             mixer.AddMixerInput(_soundBus);
             mixer.AddMixerInput(_musicBus);
 
-            _output = new WasapiOut(AudioClientShareMode.Shared, useEventSync: true, latency: 100);
+            _output = new WasapiPlayerBuilder().WithSharedMode().WithEventSync().WithLatency(100).Build();
             _output.Init(mixer);
             _output.Play();
         }

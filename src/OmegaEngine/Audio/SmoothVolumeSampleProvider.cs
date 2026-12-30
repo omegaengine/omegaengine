@@ -6,6 +6,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+using System;
 using NAudio.Wave;
 
 namespace OmegaEngine.Audio;
@@ -32,9 +33,9 @@ internal sealed class SmoothVolumeSampleProvider(ISampleProvider source) : ISamp
     private float _gain;
 
     /// <inheritdoc/>
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
-        int read = source.Read(buffer, offset, count);
+        int read = source.Read(buffer);
         if (read == 0) return 0;
 
         float target = Volume;
@@ -54,12 +55,12 @@ internal sealed class SmoothVolumeSampleProvider(ISampleProvider source) : ISamp
         {
             gain += step;
             for (int c = 0; c < channels; c++)
-                buffer[offset + i * channels + c] *= gain;
+                buffer[i * channels + c] *= gain;
         }
 
         // Scale any samples beyond the last complete frame at the target
         for (int i = frames * channels; i < read; i++)
-            buffer[offset + i] *= target;
+            buffer[i] *= target;
 
         // Pick the exact target up again next time, rather than the accumulated approximation
         _gain = target;

@@ -20,16 +20,16 @@ internal sealed class LoopingSampleProvider(ISampleProvider source, Action reset
     public WaveFormat WaveFormat => source.WaveFormat;
 
     /// <inheritdoc/>
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
         int total = 0;
-        while (total < count)
+        while (total < buffer.Length)
         {
-            int read = source.Read(buffer, offset + total, count - total);
+            int read = source.Read(buffer[total..]);
             if (read == 0)
             {
                 reset();
-                read = source.Read(buffer, offset + total, count - total);
+                read = source.Read(buffer[total..]);
                 if (read == 0) break; // Guard against an empty source causing an infinite loop
             }
             total += read;

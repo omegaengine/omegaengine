@@ -58,7 +58,7 @@ internal static class AudioHelpers
         var all = new List<float>();
 
         int read;
-        while ((read = source.Read(chunk, 0, chunk.Length)) > 0)
+        while ((read = source.Read(chunk)) > 0)
             all.AddRange(read == chunk.Length ? chunk : new ArraySegment<float>(chunk, 0, read));
 
         return (all.ToArray(), source.WaveFormat);

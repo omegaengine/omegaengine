@@ -18,7 +18,7 @@ The complementary OmegaGUI, AlphaFramework and AlphaEditor help you build games 
     <PackageReference Include="Vortice.D3DCompiler" Version="3.9.0" />
     <PackageReference Include="Vortice.Direct3D9" Version="3.9.0" />
     <ProjectReference Include="..\OmegaEngine.Foundation\OmegaEngine.Foundation.csproj" />
-    <PackageReference Include="NAudio" Version="2.3.0" />
+    <PackageReference Include="NAudio" Version="3.4.0" />
   </ItemGroup>
 
   <!-- Localization -->

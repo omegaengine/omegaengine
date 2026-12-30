@@ -36,13 +36,13 @@ internal sealed class Positional3DSampleProvider(ISampleProvider source, Attenua
     public WaveFormat WaveFormat => AudioManager.MixerFormat;
 
     /// <inheritdoc/>
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
-        int frames = count / 2; // Stereo output
+        int frames = buffer.Length / 2; // Stereo output
         int sourceSamplesNeeded = frames * _sourceChannels;
         if (_sourceBuffer.Length < sourceSamplesNeeded) _sourceBuffer = new float[sourceSamplesNeeded];
 
-        int sourceRead = source.Read(_sourceBuffer, 0, sourceSamplesNeeded);
+        int sourceRead = source.Read(_sourceBuffer.AsSpan(0, sourceSamplesNeeded));
         int framesRead = sourceRead / _sourceChannels;
         if (framesRead == 0) return 0;
 
@@ -70,8 +70,8 @@ internal sealed class Positional3DSampleProvider(ISampleProvider source, Attenua
 
             leftGain += leftStep;
             rightGain += rightStep;
-            buffer[offset + i * 2] = mono * leftGain;
-            buffer[offset + i * 2 + 1] = mono * rightGain;
+            buffer[i * 2] = mono * leftGain;
+            buffer[i * 2 + 1] = mono * rightGain;
         }
 
         // Pick the exact target up again next time, rather than the accumulated approximation

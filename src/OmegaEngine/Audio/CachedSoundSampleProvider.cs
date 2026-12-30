@@ -23,10 +23,10 @@ internal sealed class CachedSoundSampleProvider(float[] samples, WaveFormat form
     public WaveFormat WaveFormat => format;
 
     /// <inheritdoc/>
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
         int copied = 0;
-        while (copied < count)
+        while (copied < buffer.Length)
         {
             if (_position >= samples.Length)
             {
@@ -34,8 +34,8 @@ internal sealed class CachedSoundSampleProvider(float[] samples, WaveFormat form
                 else break;
             }
 
-            int toCopy = Math.Min(samples.Length - _position, count - copied);
-            Array.Copy(samples, _position, buffer, offset + copied, toCopy);
+            int toCopy = Math.Min(samples.Length - _position, buffer.Length - copied);
+            samples.AsSpan(_position, toCopy).CopyTo(buffer[copied..]);
             _position += toCopy;
             copied += toCopy;
         }
