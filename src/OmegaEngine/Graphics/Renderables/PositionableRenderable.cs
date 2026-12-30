@@ -90,7 +90,7 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// <para>A renderable lives in exactly one collection at a time: either this or <see cref="Scene.Positionables"/>.
     /// Adding it here removes it from its previous collection and keeps its local <see cref="Position"/>, <see cref="Rotation"/>, <see cref="Scale"/> and <see cref="PreTransform"/>,
     /// i.e. its world position changes.</para>
-    /// <para>Setting <see cref="Renderable.Visible"/> to <c>false</c> hides the entire subtree. A <see cref="View"/> skips the entire subtree if <see cref="SubtreeBoundingSphere"/> or <see cref="SubtreeBoundingBox"/> is outside its view frustum.</para>
+    /// <para>Setting <see cref="Renderable.Visible"/> to <c>false</c> hides the entire subtree. A <see cref="View"/> skips the entire subtree if <see cref="SubtreeBoundingSphere"/> is outside its view frustum.</para>
     /// <para>Will be disposed when <see cref="EngineElement.Dispose"/> is called.</para>
     /// </remarks>
     [Browsable(false)]
@@ -236,6 +236,9 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// <summary>A cached delegate for <see cref="MarkLocalTransformDirty"/>, so that setters don't allocate one per call.</summary>
     private Action MarkDirty => field ??= MarkLocalTransformDirty;
 
+    /// <summary>A cached delegate for <see cref="MarkPlacementDirty"/>, so that setters don't allocate one per call.</summary>
+    private Action MarkPlaced => field ??= MarkPlacementDirty;
+
     /// <summary>A cached delegate for <see cref="MarkRenderTransformDirty"/>, so that per-frame camera effect updates don't allocate one per call.</summary>
     private Action MarkRenderDirty => field ??= MarkRenderTransformDirty;
 
@@ -248,14 +251,14 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// A transformation matrix that is to be applied before the normal world transform occurs - useful for correcting off-center meshes
     /// </summary>
     [Browsable(false)]
-    public Matrix PreTransform { get; set => value.To(ref field, MarkDirty); } = Matrix.Identity;
+    public Matrix PreTransform { get; set => value.To(ref field, MarkPlaced); } = Matrix.Identity;
 
     /// <summary>
     /// Scaling to be performed before rendering
     /// </summary>
     /// <remarks>Inherited by <see cref="Children"/>; non-uniform scaling combined with a rotated child produces shear.</remarks>
     [Description("Scaling to be performed before rendering"), Category("Layout")]
-    public Vector3 Scale { get; set => value.To(ref field, MarkDirty); } = new(1, 1, 1);
+    public Vector3 Scale { get; set => value.To(ref field, MarkPlaced); } = new(1, 1, 1);
 
     /// <summary>
     /// Scales this <see cref="PositionableRenderable"/> symmetrically
@@ -270,14 +273,14 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// The body's rotation quaternion
     /// </summary>
     [Browsable(false)]
-    public Quaternion Rotation { get; set => Quaternion.Normalize(value).To(ref field, MarkDirty); } = Quaternion.Identity;
+    public Quaternion Rotation { get; set => Quaternion.Normalize(value).To(ref field, MarkPlaced); } = Quaternion.Identity;
 
     /// <summary>
     /// The body's position: absolute world space for a root, an offset in the parent's coordinate system for an element of another body's <see cref="Children"/>.
     /// </summary>
     /// <seealso cref="WorldPosition"/>
     [Description("The body's position - absolute world space for a root, relative to the parent for a child"), Category("Layout")]
-    public DoubleVector3 Position { get; set => value.To(ref field, MarkDirty); }
+    public DoubleVector3 Position { get; set => value.To(ref field, MarkPlaced); }
 
     private DoubleVector3 _floatingOrigin;
 
@@ -291,7 +294,7 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
         set
         {
             var root = Root;
-            value.To(ref root._floatingOrigin, root.MarkDirty);
+            value.To(ref root._floatingOrigin, root.MarkPlaced);
         }
     }
 
@@ -311,27 +314,51 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     private bool _physicalTransformDirty = true, _renderTransformDirty = true;
 
     /// <summary>
-    /// Invalidates all cached transforms of this body and makes its descendants observe the change.
+    /// Invalidates all cached transforms and bounds of this body and makes its descendants observe the change.
     /// </summary>
-    /// <remarks>Called by every mutation of the local transform factors and by every reparenting.</remarks>
+    /// <remarks>Called by every reparenting and by every change to this body that may affect its bounds in its own entity space.</remarks>
     protected internal void MarkLocalTransformDirty()
+    {
+        _entitySubtreeBoundsDirty = true;
+        MarkPlacementDirty();
+    }
+
+    /// <summary>
+    /// Invalidates everything that depends on where this body is placed in its parent's coordinate system and makes its descendants observe the change.
+    /// </summary>
+    /// <remarks>Leaves the bounds of the subtree in this body's own entity space alone, since they move along with it.</remarks>
+    private void MarkPlacementDirty()
+    {
+        MarkPhysicalTransformDirty();
+
+        // A body's bounds are dirty whenever any of its descendants' are, so the walk up can stop at the first ancestor that is already dirty
+        for (var node = Parent; node is {_entitySubtreeBoundsDirty: false}; node = node.Parent)
+            node._entitySubtreeBoundsDirty = true;
+    }
+
+    /// <summary>
+    /// Invalidates everything that depends on where this body is in world space and makes its descendants observe the change.
+    /// </summary>
+    /// <remarks>Does not affect any ancestors.</remarks>
+    private void MarkPhysicalTransformDirty()
     {
         _physicalTransformDirty = true;
         _renderTransformDirty = true;
+        _distanceCompressionCache = null; // Measured to the subtree bounds in floating space
         unchecked { _transformVersion++; }
-
-        // A body's subtree bounds are dirty whenever any of its descendants' are, so the walk up can stop at the first ancestor that is already dirty
-        _subtreeBoundsDirty = true;
-        for (var node = Parent; node is {_subtreeBoundsDirty: false}; node = node.Parent)
-            node._subtreeBoundsDirty = true;
     }
 
     /// <summary>
     /// Invalidates only the camera-dependent render transform of this body.
     /// </summary>
-    /// <remarks>Used for the per-view camera effects, which affect neither <see cref="SubtreeBoundingSphere"/>/<see cref="SubtreeBoundingBox"/> nor, since each body looks up the distance compression of its subtree's root for itself, any descendants.</remarks>
+    /// <remarks>Used for the per-view camera effects, which affect neither <see cref="SubtreeBoundingSphere"/> nor, since each body looks up the distance compression of its subtree's root for itself, any descendants.</remarks>
     private void MarkRenderTransformDirty()
         => _renderTransformDirty = true;
+
+    /// <summary>
+    /// The transform from this body's entity space into its parent's, without <see cref="Position"/>.
+    /// </summary>
+    private Matrix LocalOrientation => PreTransform * Matrix.Scaling(Scale) * Matrix.RotationQuaternion(Rotation);
 
     private Matrix _physicalTransform = Matrix.Identity;
 
@@ -352,29 +379,23 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
             if (_parentTransformVersion != parent._transformVersion)
             {
                 _parentTransformVersion = parent._transformVersion;
-                MarkLocalTransformDirty();
+                MarkPhysicalTransformDirty();
             }
         }
 
         if (!_physicalTransformDirty) return;
 
-        // Everything but the translation, i.e. the part that is unaffected by the floating origin
-        var orientation = PreTransform * Matrix.Scaling(Scale) * Matrix.RotationQuaternion(Rotation);
-        var localOrigin = new Vector3(orientation.M41, orientation.M42, orientation.M43);
-
-        if (parent == null)
+        _physicalTransform = LocalOrientation;
+        _worldOrigin = Position + new Vector3(_physicalTransform.M41, _physicalTransform.M42, _physicalTransform.M43);
+        _worldPosition = Position;
+        if (parent != null)
         {
-            _physicalTransform = orientation;
-            _worldPosition = Position;
-            _worldOrigin = Position + localOrigin;
-        }
-        else
-        {
-            _physicalTransform = orientation * Matrix.Translation((Vector3)Position) * parent._physicalTransform;
-            _worldPosition = parent.ToWorld(Position);
-            _worldOrigin = _worldPosition + DoubleVector3.TransformNormal((DoubleVector3)localOrigin, parent._physicalTransform);
+            _physicalTransform *= parent._physicalTransform;
+            _worldOrigin = parent.ToWorld(_worldOrigin);
+            _worldPosition = parent.ToWorld(_worldPosition);
         }
 
+        // Replace the translation with one relative to the floating origin, calculated in double precision
         var floatingOrigin = this.ApplyFloatingOriginTo(_worldOrigin);
         _physicalTransform.M41 = floatingOrigin.X;
         _physicalTransform.M42 = floatingOrigin.Y;
@@ -616,9 +637,13 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     [DefaultValue(false), Description("Shall the bounding box used to cull this object be drawn/visualized? (used for debugging)"), Category("Appearance")]
     public bool DrawBoundingBox { get; set; }
 
-    private bool _subtreeBoundsDirty = true, _subtreeCullable;
-    private BoundingSphere? _subtreeBoundingSphere;
-    private BoundingBox? _subtreeBoundingBox;
+    /// <summary>
+    /// A sphere that completely encompasses this body and all its <see cref="Children"/> in its own entity space; <c>null</c> if there is nothing to enclose or the subtree cannot be culled as a whole (see <see cref="_subtreeCullable"/>).
+    /// </summary>
+    /// <remarks>Stays valid while the body moves, as long as nothing moves relative to it, so that moving an entire subtree does not require visiting every descendant.</remarks>
+    private BoundingSphere? _entitySubtreeSphere;
+
+    private bool _entitySubtreeBoundsDirty = true, _subtreeCullable;
 
     /// <summary>
     /// A sphere that completely encompasses this body and all its <see cref="Children"/> (in floating space, used for culling whole subtrees).
@@ -626,106 +651,80 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// <remarks>
     /// <para><c>null</c> if the subtree cannot be culled as a whole, e.g. because it contains a body without bounding bodies or with <see cref="MinScreenSizeDistance"/>.</para>
     /// <para>Unlike <see cref="FloatingBoundingSphere"/> this is independent of any <see cref="Camera"/>: <see cref="Billboard"/>ed leaves are covered by a sphere enclosing every possible rotation and <see cref="Scene.DistanceCompressionStart"/> is not applied.</para>
+    /// <para>Calculated in single precision. The error grows with the distance of descendants from this body. Once it is noticeable compared to a descendant's size, the descendant may be culled too early at the edges of the view, or even while in full view.</para>
     /// </remarks>
     [Browsable(false)]
     public BoundingSphere? SubtreeBoundingSphere
     {
         get
         {
-            EnsureSubtreeBounds();
-            return _subtreeBoundingSphere;
+            EnsureEntitySubtreeBounds();
+            return TransformSubtreeSphere(PhysicalTransform, this.ApplyFloatingOriginTo(WorldPosition));
         }
     }
 
     /// <summary>
-    /// An axis-aligned box that completely encompasses this body and all its <see cref="Children"/> (in floating space, used for culling whole subtrees).
+    /// Ensures <see cref="_entitySubtreeSphere"/> and <see cref="_subtreeCullable"/> of this body and all its descendants are up-to-date.
     /// </summary>
-    /// <remarks>
-    /// <para><c>null</c> if the subtree cannot be culled as a whole, e.g. because it contains a body without bounding bodies or with <see cref="MinScreenSizeDistance"/>.</para>
-    /// <para>Unlike <see cref="FloatingBoundingBox"/> this is independent of any <see cref="Camera"/>: <see cref="Billboard"/>ed leaves are covered by a box enclosing every possible rotation and <see cref="Scene.DistanceCompressionStart"/> is not applied.</para>
-    /// </remarks>
-    [Browsable(false)]
-    public BoundingBox? SubtreeBoundingBox
+    private void EnsureEntitySubtreeBounds()
     {
-        get
-        {
-            EnsureSubtreeBounds();
-            return _subtreeBoundingBox;
-        }
-    }
+        if (!_entitySubtreeBoundsDirty) return;
 
-    /// <summary>
-    /// Ensures <see cref="SubtreeBoundingSphere"/> and <see cref="SubtreeBoundingBox"/> of this body and all its descendants are up-to-date.
-    /// </summary>
-    private void EnsureSubtreeBounds()
-    {
-        // May observe a transform change further up the hierarchy and thereby mark this body dirty
-        EnsurePhysicalTransform();
-        if (!_subtreeBoundsDirty) return;
-
-        bool cullable = TryGetOwnSubtreeBounds(out var sphere, out var box);
+        bool cullable = TryGetOwnBounds(out var sphere);
 
         foreach (var child in ChildCollection)
         {
             // Update every child even once the subtree is known to be uncullable, so no dirty descendant is left below a clean ancestor
-            child.EnsureSubtreeBounds();
-            if (!child._subtreeCullable) cullable = false;
-            if (!cullable) continue;
+            child.EnsureEntitySubtreeBounds();
+            cullable &= child._subtreeCullable;
 
-            if (child._subtreeBoundingSphere is {} childSphere)
+            var position = (Vector3)child.Position;
+            if (child.TransformSubtreeSphere(child.LocalOrientation * Matrix.Translation(position), position) is {} childSphere)
                 sphere = sphere is {} ownSphere ? SlimDX.BoundingSphere.Merge(ownSphere, childSphere) : childSphere;
-            if (child._subtreeBoundingBox is {} childBox)
-                box = box is {} ownBox ? SlimDX.BoundingBox.Merge(ownBox, childBox) : childBox;
         }
 
         _subtreeCullable = cullable;
-        _subtreeBoundingSphere = cullable ? sphere : null;
-        _subtreeBoundingBox = cullable ? box : null;
+        _entitySubtreeSphere = cullable ? sphere : null;
+        _entitySubtreeBoundsDirty = false;
         _distanceCompressionCache = null; // Measured to the subtree bounds
-        _subtreeBoundsDirty = false;
     }
 
     /// <summary>
-    /// Determines the camera-independent bounds this body contributes to its own <see cref="SubtreeBoundingSphere"/> and <see cref="SubtreeBoundingBox"/>.
+    /// Determines the camera-independent bounds this body itself contributes to <see cref="_entitySubtreeSphere"/>.
     /// </summary>
-    /// <param name="sphere">The contributed sphere in floating space; <c>null</c> if the body contributes nothing.</param>
-    /// <param name="box">The contributed box in floating space; <c>null</c> if the body contributes nothing.</param>
+    /// <param name="sphere">The contributed sphere in entity space; <c>null</c> if the body contributes nothing.</param>
     /// <returns><c>false</c> if the body cannot be culled, so neither can any subtree containing it.</returns>
-    private bool TryGetOwnSubtreeBounds(out BoundingSphere? sphere, out BoundingBox? box)
+    private bool TryGetOwnBounds(out BoundingSphere? sphere)
     {
         sphere = null;
-        box = null;
         if (this is Pivot) return true; // Nothing to draw
 
-        // Minimum screen size and billboarding apply to leaves only
-        bool isLeaf = ChildCollection.Count == 0;
-
-        // The minimum screen size scaling grows without bound as the camera moves away
-        if (isLeaf && MinScreenSizeDistance != null) return false;
-
-        sphere = BoundingSphere?.Transform(_physicalTransform);
-        box = BoundingBox?.Transform(_physicalTransform);
+        // The minimum screen size scaling applies to leaves only and grows without bound as the camera moves away
+        if (ChildCollection.Count == 0 && MinScreenSizeDistance != null) return false;
 
         // IsVisible() never culls a body without any bounding bodies
-        if (sphere == null && box == null) return false;
+        if (BoundingSphere == null && BoundingBox == null) return false;
 
-        // Fill in a missing bounding body from the other, so it does not disable culling for the entire subtree
-        sphere ??= SlimDX.BoundingSphere.FromBox(box!.Value);
-        box ??= SlimDX.BoundingBox.FromSphere(sphere.Value);
-
-        if (isLeaf && Billboard != BillboardMode.None)
-        {
-            // The billboard rotation pivots on the body's floating position, so cover every possible rotation around it
-            var pivot = this.ApplyFloatingOriginTo(_worldPosition);
-            sphere = new SlimDX.BoundingSphere(pivot, radius: Vector3.Distance(sphere.Value.Center, pivot) + sphere.Value.Radius);
-            box = SlimDX.BoundingBox.FromSphere(sphere.Value);
-        }
-
+        // Fill in a missing sphere from the box, so it does not disable culling for the entire subtree
+        sphere = BoundingSphere ?? SlimDX.BoundingSphere.FromBox(BoundingBox!.Value);
         return true;
     }
 
     /// <summary>
-    /// Checks whether this body and all its descendants can be skipped because <see cref="SubtreeBoundingSphere"/> and <see cref="SubtreeBoundingBox"/> are outside the <paramref name="camera"/>'s view frustum.
+    /// Transforms <see cref="_entitySubtreeSphere"/> into another space.
+    /// </summary>
+    /// <param name="transform">The transform from entity space into the target space.</param>
+    /// <param name="pivot">The position of this body in the target space, which <see cref="Billboard"/> turns it around. Applies to leaves only.</param>
+    private BoundingSphere? TransformSubtreeSphere(Matrix transform, Vector3 pivot)
+    {
+        var sphere = _entitySubtreeSphere?.Transform(transform);
+        return sphere is {} value && Billboard != BillboardMode.None && ChildCollection.Count == 0
+            ? new(pivot, Vector3.Distance(value.Center, pivot) + value.Radius)
+            : sphere;
+    }
+
+    /// <summary>
+    /// Checks whether this body and all its descendants can be skipped because <see cref="SubtreeBoundingSphere"/> is outside the <paramref name="camera"/>'s view frustum.
     /// </summary>
     /// <param name="camera">The <see cref="Camera"/> used to look at the subtree.</param>
     /// <param name="distanceCompressionStart">The <see cref="Scene.DistanceCompressionStart"/>; disables culling by the far clip plane if not <c>null</c>.</param>
@@ -733,15 +732,11 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     /// <remarks>Does not take <see cref="Renderable.Visible"/> or any other per-body filtering criteria into account.</remarks>
     internal bool SubtreeInFrustum(Camera camera, float? distanceCompressionStart)
     {
-        EnsureSubtreeBounds();
-        if (_subtreeBoundingSphere is not {} sphere || _subtreeBoundingBox is not {} box) return true;
-
-        bool ignoreFarClip = distanceCompressionStart != null;
+        if (SubtreeBoundingSphere is not {} sphere) return true;
 
         // Safe to use the pixel-size check: a sphere enclosed in another one never appears larger than the outer one
         return camera.AtLeastOnePixelWide(sphere)
-            && camera.InFrustum(sphere, ignoreFarClip)
-            && camera.InFrustum(box, ignoreFarClip);
+            && camera.InFrustum(sphere, ignoreFarClip: distanceCompressionStart != null);
     }
     #endregion
 
@@ -840,15 +835,14 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
         if (cacheable)
         {
             // May recalculate the subtree bounds and thereby invalidate the cache
-            EnsureSubtreeBounds();
+            EnsureEntitySubtreeBounds();
             if (_distanceCompressionCache is {} cache && cache.cameraPosition == camera.Position && cache.farClip == camera.FarClip && cache.maxDistance == maxDistance)
                 return cache.scaling;
         }
 
-        // A leaf's own bounds with minimum screen size scaling and billboarding; else the subtree's bounds or the body's own without camera effects; else just its position
-        var sphere = (cacheable
-                         ? SubtreeBoundingSphere ?? BoundingSphere?.Transform(PhysicalTransform)
-                         : BoundingSphere?.Transform(ApplyLeafEffects(PhysicalTransform)))
+        // The subtree's bounds; a leaf's own bounds with minimum screen size scaling and billboarding; else the body's own without camera effects; else just its position
+        var sphere = (cacheable ? SubtreeBoundingSphere : null)
+                  ?? BoundingSphere?.Transform(cacheable ? PhysicalTransform : ApplyLeafEffects(PhysicalTransform))
                   ?? new BoundingSphere(this.ApplyFloatingOriginTo(WorldPosition), radius: 0);
 
         double centerDistance = Vector3.Distance(sphere.Center, this.ApplyFloatingOriginTo(camera.Position));

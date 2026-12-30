@@ -96,4 +96,15 @@ public class BoundingBodyUtilsTests
 
         result.Radius.Should().Be(15);
     }
+
+    [Fact]
+    public void TransformBoundingSphere_WithShear_ShouldCoverLargestStretch()
+    {
+        var sphere = new BoundingSphere(center: new(0, 0, 0), radius: 1);
+
+        // The direction stretched the most lies in between the axes of the sphere's own coordinate system
+        var result = sphere.Transform(Matrix.RotationZ((float)(Math.PI / 4)) * Matrix.Scaling(1, 3, 1));
+
+        result.Radius.Should().BeApproximately(3, 1e-5f);
+    }
 }

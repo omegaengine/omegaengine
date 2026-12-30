@@ -39,13 +39,6 @@ public class SceneGraphTest
     {
         var sphere = subtree.SubtreeBoundingSphere ?? throw new InvalidOperationException("No subtree bounding sphere");
         (Vector3.Distance(sphere.Center, inner.Center) + inner.Radius).Should().BeLessThanOrEqualTo(sphere.Radius + 0.001f);
-
-        var box = subtree.SubtreeBoundingBox ?? throw new InvalidOperationException("No subtree bounding box");
-        for (int i = 0; i < 3; i++)
-        {
-            (inner.Center[i] - inner.Radius).Should().BeGreaterThanOrEqualTo(box.Minimum[i] - 0.001f);
-            (inner.Center[i] + inner.Radius).Should().BeLessThanOrEqualTo(box.Maximum[i] + 0.001f);
-        }
     }
 
     [Fact]
@@ -270,7 +263,6 @@ public class SceneGraphTest
 
         leaf.MinScreenSizeDistance = 100;
         root.SubtreeBoundingSphere.Should().BeNull("minimum screen size scaling grows without bound as the camera moves away");
-        root.SubtreeBoundingBox.Should().BeNull("minimum screen size scaling grows without bound as the camera moves away");
 
         leaf.MinScreenSizeDistance = null;
         root.SubtreeBoundingSphere.Should().NotBeNull();
@@ -293,5 +285,136 @@ public class SceneGraphTest
         leaf.FloatingBoundingSphere!.Value.Center.Should().NotBe(firstCenter, "the billboard turns with the camera");
         root.SubtreeBoundingSphere.Should().Be(expected, "the subtree bounds cover every possible billboard rotation");
         ShouldEnclose(root, leaf.FloatingBoundingSphere!.Value);
+    }
+
+    [Fact]
+    public void SubtreeBoundsFollowTheRoot()
+    {
+        using var root = new Pivot();
+        using var middle = new Pivot {Position = new(0, 5, 0), Rotation = Quaternion.RotationYawPitchRoll(1, 0.5f, 0), Scale = new(2, 2, 2)};
+        using var leaf = new Probe(center: new(0, 0, 4)) {Position = new(20, 0, 0)};
+        root.Children.Add(middle);
+        middle.Children.Add(leaf);
+
+        // Read once, so any stale cache would be observable
+        ShouldEnclose(root, leaf.FloatingBoundingSphere!.Value);
+        float radius = root.SubtreeBoundingSphere!.Value.Radius;
+
+        root.Position = new(1000, 0, 0);
+        ShouldEncloseTightly();
+
+        root.Rotation = Quaternion.RotationYawPitchRoll(0, 0, 2);
+        ShouldEncloseTightly();
+
+        root.SetFloatingOrigin(new DoubleVector3(900, -50, 0));
+        ShouldEncloseTightly();
+
+        void ShouldEncloseTightly()
+        {
+            ShouldEnclose(root, leaf.FloatingBoundingSphere!.Value);
+            ShouldEnclose(middle, leaf.FloatingBoundingSphere!.Value);
+            root.SubtreeBoundingSphere!.Value.Radius.Should().BeApproximately(radius, 0.001f);
+        }
+    }
+
+    [Fact]
+    public void MovingAChildAfterTheRootUpdatesTheRootsSubtreeBounds()
+    {
+        using var root = new Pivot();
+        using var middle = new Pivot();
+        using var leaf = new Probe();
+        root.Children.Add(middle);
+        middle.Children.Add(leaf);
+        ShouldEnclose(root, leaf.FloatingBoundingSphere!.Value);
+
+        // Only the root is read after moving, so the descendants have not observed that yet when they move themselves
+        root.Position = new(1000, 0, 0);
+        root.SubtreeBoundingSphere.Should().NotBeNull();
+        leaf.Position = new(0, 50, 0);
+        ShouldEnclose(root, leaf.FloatingBoundingSphere!.Value);
+
+        middle.Rotation = Quaternion.RotationYawPitchRoll(0, 0, 1);
+        ShouldEnclose(root, leaf.FloatingBoundingSphere!.Value);
+    }
+
+    [Fact]
+    public void SubtreeBoundsCoverScaledAndShearedDescendants()
+    {
+        using var root = new Pivot {Position = new(10, 0, 0), Scale = new(1, 3, 1)};
+        using var leaf = new Probe(center: new(2, 0, 0)) {Position = new(5, 0, 0), Rotation = Quaternion.RotationYawPitchRoll(0, 0, 1)};
+        root.Children.Add(leaf);
+        ShouldEncloseSurface();
+
+        root.Scale = new(4, 1, 1);
+        ShouldEncloseSurface();
+
+        // The bounding sphere of a stretched body is larger than the body itself, so check points on its surface instead
+        void ShouldEncloseSurface()
+        {
+            for (float yaw = 0; yaw < 6; yaw += 0.5f)
+            {
+                for (float pitch = -1.5f; pitch <= 1.5f; pitch += 0.5f)
+                {
+                    var direction = new Vector3((float)(Math.Cos(yaw) * Math.Cos(pitch)), (float)Math.Sin(pitch), (float)(Math.Sin(yaw) * Math.Cos(pitch)));
+                    var point = leaf.ToWorld((DoubleVector3)(new Vector3(2, 0, 0) + direction));
+                    ShouldEnclose(root, new BoundingSphere((Vector3)point, radius: 0));
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void ShearedSubtreeWithVisibleChildIsNotCulled()
+    {
+        using var root = new Pivot {Scale = new(1, 3, 1)};
+        using var middle = new Pivot {Rotation = Quaternion.RotationYawPitchRoll(0, 0, (float)(Math.PI / 4))};
+        float offset = 10 * (float)Math.Sqrt(0.5);
+        using var top = new Probe {Position = new(offset, offset, 0)};
+        using var bottom = new Probe {Position = new(-offset, -offset, 0)};
+        root.Children.Add(middle);
+        middle.Children.Add(top);
+        middle.Children.Add(bottom);
+
+        // The rotation turns the children onto the Y axis, which is then stretched
+        ShouldBe(top.WorldPosition, 0, 30, 0);
+        ShouldBe(bottom.WorldPosition, 0, -30, 0);
+
+        var camera = new ArcballCamera {Target = new(0, 30, 0), MinRadius = 1, Radius = 8, NearClip = 0.1f, Size = new Size(800, 600)};
+        top.IsVisible(camera).Should().BeTrue();
+        middle.SubtreeInFrustum(camera, null).Should().BeTrue("one of its children is visible");
+    }
+
+    [Fact]
+    public void SubtreeBoundsCoverBillboardsBelowNonUniformScaling()
+    {
+        using var root = new Pivot();
+        using var middle = new Pivot {Scale = new(1, 3, 1)};
+        using var leaf = new Probe(center: new(0, 2, 0)) {Billboard = BillboardMode.Spherical};
+        root.Children.Add(middle);
+        middle.Children.Add(leaf);
+
+        // The billboard turns the stretched Y axis towards the other axes
+        foreach (int yaw in new[] {0, 45, 90})
+        {
+            foreach (int pitch in new[] {0, 45, 80})
+            {
+                leaf.IsVisible(new ArcballCamera {Radius = 50, Yaw = yaw, Pitch = pitch, Size = new Size(800, 600)});
+                ShouldEnclose(middle, leaf.FloatingBoundingSphere!.Value);
+                ShouldEnclose(root, leaf.FloatingBoundingSphere!.Value);
+            }
+        }
+    }
+
+    [Fact]
+    public void AddingABillboardsFirstChildUpdatesSubtreeBounds()
+    {
+        using var root = new Pivot();
+        using var billboard = new Probe(center: new(3, 0, 0)) {Billboard = BillboardMode.Spherical};
+        using var child = new Pivot();
+        root.Children.Add(billboard);
+        root.SubtreeBoundingSphere!.Value.Radius.Should().BeApproximately(4, 0.001f, "the leaf may be turned any way");
+
+        billboard.Children.Add(child);
+        root.SubtreeBoundingSphere!.Value.Radius.Should().BeApproximately(1, 0.001f, "billboarding applies to leaves only");
     }
 }

@@ -93,6 +93,9 @@ Rotation, scale and `PreTransform` are inherited in full, so non-uniform scaling
 
 Setting `Visible = false` on a renderable hides it together with its entire subtree.
 
+> [!TIP]
+> Keep children reasonably close to their parents. A subtree is culled as a whole using a bounding sphere calculated in single precision, so its error grows with the children's offsets. Once the error is noticeable compared to a child's size, the child may disappear too early at the edges of the view, or even while in full view. Only the offsets within the subtree matter, not how far its root is from the world origin. Place objects that are very far apart as separate roots instead.
+
 <xref:OmegaEngine.Graphics.LightSources.PointLight> and <xref:OmegaEngine.Audio.Sound3D> can follow a renderable instead of holding an absolute position: set `AttachedTo` and give them a local `Offset`.
 
 ## Camera-dependent effects

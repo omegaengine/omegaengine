@@ -58,11 +58,31 @@ public static class BoundingBodyUtils
     public static BoundingSphere Transform(this BoundingSphere sphere, Matrix matrix)
         => new(
             center: Vector3.TransformCoordinate(sphere.Center, matrix),
-            radius: sphere.Radius * Math.Max(
-                Math.Max(
-                    new Vector3(matrix.M11, matrix.M12, matrix.M13).Length(),
-                    new Vector3(matrix.M21, matrix.M22, matrix.M23).Length()),
-                new Vector3(matrix.M31, matrix.M32, matrix.M33).Length()));
+            radius: sphere.Radius * matrix.MaxScaling());
+
+    /// <summary>
+    /// Determines the largest factor by which a matrix transform may stretch a vector in any direction.
+    /// </summary>
+    /// <param name="matrix">The transformation matrix. Its translation is ignored.</param>
+    /// <returns>The exact factor if the matrix contains no shear; an upper bound otherwise.</returns>
+    [Pure]
+    private static float MaxScaling(this Matrix matrix)
+    {
+        var row1 = new Vector3(matrix.M11, matrix.M12, matrix.M13);
+        var row2 = new Vector3(matrix.M21, matrix.M22, matrix.M23);
+        var row3 = new Vector3(matrix.M31, matrix.M32, matrix.M33);
+
+        // With shear the rows are not orthogonal and the direction stretched the most lies in between them, so the length of the longest row is not enough.
+        // Instead, use Gershgorin's bound for the largest eigenvalue of the matrix multiplied with its own transpose.
+        float dot12 = Math.Abs(Vector3.Dot(row1, row2));
+        float dot13 = Math.Abs(Vector3.Dot(row1, row3));
+        float dot23 = Math.Abs(Vector3.Dot(row2, row3));
+        return (float)Math.Sqrt(Math.Max(
+            Math.Max(
+                row1.LengthSquared() + dot12 + dot13,
+                row2.LengthSquared() + dot12 + dot23),
+            row3.LengthSquared() + dot13 + dot23));
+    }
 
     extension(BoundingBox box)
     {

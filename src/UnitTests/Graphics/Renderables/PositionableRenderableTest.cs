@@ -397,6 +397,22 @@ public class PositionableRenderableTest : EngineTestBase
     }
 
     [Fact]
+    public void DistanceCompressionKeepsOrderForChildrenFarFromTheirRoot()
+    {
+        // The offsets cancel each other out, so the child sits right at the world origin
+        using var root = new Pivot {Position = new(-1.5e11, 0, 0)};
+        using var far = Sphere(radius: 100);
+        far.Position = new(1.5e11, 0, 0);
+        root.Children.Add(far);
+
+        var camera = new ArcballCamera {MaxRadius = 1e6f, Radius = 1e6f, FarClip = 200_000, Size = new Size(800, 600)};
+        using var near = Sphere(radius: 100);
+        near.Position = camera.Position * 0.5;
+
+        GetRenderedDistance(far, camera, 100_000).Should().BeGreaterThan(GetRenderedDistance(near, camera, 100_000), "it is twice as far away");
+    }
+
+    [Fact]
     public void ChildrenAreCulledIndependentlyOfTheirParent()
     {
         using var parent = new Pivot();
