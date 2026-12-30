@@ -121,6 +121,18 @@ public class DoubleVector3Test
     }
 
     [Fact]
+    public void TestTryNormalize()
+        => new DoubleVector3(0, 0, -5).TryNormalize().Should().Be(new DoubleVector3(0, 0, -1));
+
+    [Fact]
+    public void TestTryNormalizeTooShort()
+    {
+        default(DoubleVector3).TryNormalize().Should().BeNull();
+        default(DoubleVector3).TryNormalize(tolerance: 0).Should().BeNull();
+        new DoubleVector3(0.5, 0, 0).TryNormalize(tolerance: 1).Should().BeNull();
+    }
+
+    [Fact]
     public void TestLerp()
     {
         var start = new DoubleVector3(0, 0, 0);

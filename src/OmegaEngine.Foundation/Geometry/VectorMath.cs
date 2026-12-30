@@ -70,13 +70,72 @@ public static class VectorMath
                 (float)(value.X * Math.Sin(rotation) + value.Y * Math.Cos(rotation)));
     }
 
-    /// <summary>
-    /// How short the cross product of two unit vectors has to get before it no longer determines a plane between them.
-    /// </summary>
-    private const double DegenerateCross = 1e-9;
+    extension(Quaternion)
+    {
+        /// <summary>
+        /// Creates a rotation that turns the positive Z axis towards <paramref name="direction"/> and the positive Y axis as close as possible to <paramref name="up"/>.
+        /// </summary>
+        /// <param name="direction">The direction to look in. Does not need to be a unit vector.</param>
+        /// <param name="up">
+        /// The direction to keep upwards. Does not need to be a unit vector. Pass in the current up vector of an object to avoid sudden rolls when turning it.
+        /// An arbitrary up vector is used instead if this is zero or (nearly) parallel to <paramref name="direction"/>.
+        /// </param>
+        /// <exception cref="ArgumentException"><paramref name="direction"/> is zero.</exception>
+        [Pure]
+        public static Quaternion LookRotation(DoubleVector3 direction, DoubleVector3 up)
+        {
+            const double parallelTolerance = 1e-3;
+
+            var forward = direction.TryNormalize(tolerance: 0)
+                       ?? throw new ArgumentException("The direction must not be zero.", nameof(direction));
+            var right = DoubleVector3.Cross(up.Normalize(), forward).TryNormalize(parallelTolerance)
+                     ?? DoubleVector3.Cross(Math.Abs(forward.Y) < 0.99 ? DoubleVector3.UnitY : DoubleVector3.UnitX, forward).Normalize();
+            up = DoubleVector3.Cross(forward, right);
+
+            return Quaternion.RotationMatrix(new()
+            {
+                M11 = (float)right.X,
+                M12 = (float)right.Y,
+                M13 = (float)right.Z,
+                M21 = (float)up.X,
+                M22 = (float)up.Y,
+                M23 = (float)up.Z,
+                M31 = (float)forward.X,
+                M32 = (float)forward.Y,
+                M33 = (float)forward.Z,
+                M44 = 1
+            });
+        }
+    }
 
     extension(DoubleVector3 vector)
     {
+        /// <summary>
+        /// Returns the angle between two direction vectors in radians. Values from 0 to Pi; 0 if either of the vectors is zero.
+        /// </summary>
+        /// <param name="other">The other direction vector. Neither vector needs to be a unit vector.</param>
+        [Pure]
+        public double AngleTo(DoubleVector3 other)
+        {
+            double sine = DoubleVector3.Cross(vector, other).Length(), dot = DoubleVector3.Dot(vector, other);
+
+            // Atan2() would return Pi for a dot product of negative zero
+            if (sine == 0 && dot == 0) return 0;
+
+            // Accurate all the way to 0 and Pi, unlike Acos() of the dot product alone
+            return Math.Atan2(sine, dot);
+        }
+
+        /// <summary>
+        /// Returns the part of the vector that is perpendicular to an <paramref name="axis"/>, i.e., the vector without its projection onto the axis.
+        /// </summary>
+        /// <param name="axis">The axis. Does not need to be a unit vector. The vector is returned unchanged if this is too short to have a meaningful direction.</param>
+        [Pure]
+        public DoubleVector3 RejectFrom(DoubleVector3 axis)
+            => axis.TryNormalize() is {} unitAxis
+                ? vector - DoubleVector3.Dot(vector, unitAxis) * unitAxis
+                : vector;
+
         /// <summary>
         /// Gets the minimal rotation required to rotate one direction vector into another.
         /// </summary>
@@ -91,7 +150,7 @@ public static class VectorMath
             double sine = cross.Length(), dot = DoubleVector3.Dot(vector, to);
 
             // Nothing left of the cross product to take an axis from, so any perpendicular will do
-            if (sine < DegenerateCross)
+            if (sine < DoubleVector3.DirectionTolerance)
                 return dot < 0 ? (vector.AnyPerpendicular(), Math.PI) : (default, 0);
 
             // Accurate all the way to 0 and Pi, unlike Acos() of the dot product alone

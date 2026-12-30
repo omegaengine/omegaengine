@@ -103,6 +103,92 @@ public class VectorMathTest
     }
 
     [Fact]
+    public void AngleTo_IgnoresLengths()
+    {
+        new DoubleVector3(5, 0, 0).AngleTo(new(0, 0.1, 0)).Should().BeApproximately(Math.PI / 2, 1e-10);
+        new DoubleVector3(1e-8, 0, 0).AngleTo(new(0, 1e-8, 0)).Should().BeApproximately(Math.PI / 2, 1e-10);
+    }
+
+    [Fact]
+    public void AngleTo_IsAccurateForNearlyParallelVectors()
+    {
+        const double angle = 1e-10;
+        var vector = new DoubleVector3(1, angle, 0);
+
+        DoubleVector3.UnitX.AngleTo(vector).Should().BeApproximately(angle, 1e-16);
+        DoubleVector3.UnitX.AngleTo(-vector).Should().BeApproximately(Math.PI - angle, 1e-15);
+    }
+
+    [Fact]
+    public void AngleTo_ZeroVector_ReturnsZero()
+    {
+        DoubleVector3.UnitX.AngleTo(default).Should().Be(0);
+        default(DoubleVector3).AngleTo(-DoubleVector3.UnitX).Should().Be(0);
+    }
+
+    [Fact]
+    public void RejectFrom_RemovesPartAlongAxisOfAnyLength()
+        => new DoubleVector3(3, 4, 5).RejectFrom(new(0, 2, 0)).Should().Be(new DoubleVector3(3, 0, 5));
+
+    [Fact]
+    public void RejectFrom_IgnoresAxisWithoutDirection()
+        => new DoubleVector3(3, 4, 5).RejectFrom(default).Should().Be(new DoubleVector3(3, 4, 5));
+
+    [Fact]
+    public void LookRotation_TurnsForwardAndUpAxes()
+    {
+        var direction = new DoubleVector3(3, -2, 1);
+        var up = new DoubleVector3(0, 5, 1);
+
+        var rotation = Quaternion.LookRotation(direction, up);
+
+        rotation.Length().Should().BeApproximately(1, 1e-5f);
+        ShouldBeNear(DoubleVector3.Transform(DoubleVector3.UnitZ, rotation), direction.Normalize());
+        ShouldBeNear(DoubleVector3.Transform(DoubleVector3.UnitY, rotation), up.RejectFrom(direction).Normalize());
+    }
+
+    [Fact]
+    public void LookRotation_AlongAxes_ReturnsIdentity()
+    {
+        var rotation = Quaternion.LookRotation(DoubleVector3.UnitZ, DoubleVector3.UnitY);
+
+        ShouldBeNear(DoubleVector3.Transform(DoubleVector3.UnitX, rotation), DoubleVector3.UnitX);
+        ShouldBeNear(DoubleVector3.Transform(DoubleVector3.UnitY, rotation), DoubleVector3.UnitY);
+    }
+
+    [Fact]
+    public void LookRotation_IgnoresLengths()
+    {
+        var expected = Quaternion.LookRotation(DoubleVector3.UnitX, DoubleVector3.UnitZ);
+        var actual = Quaternion.LookRotation(1e-6 * DoubleVector3.UnitX, 1e-6 * DoubleVector3.UnitZ);
+
+        ShouldBeNear(DoubleVector3.Transform(DoubleVector3.UnitZ, actual), DoubleVector3.Transform(DoubleVector3.UnitZ, expected));
+        ShouldBeNear(DoubleVector3.Transform(DoubleVector3.UnitY, actual), DoubleVector3.Transform(DoubleVector3.UnitY, expected));
+    }
+
+    [Fact]
+    public void LookRotation_UpWithoutUse_StillLooksInDirection()
+    {
+        foreach (var direction in new[] {DoubleVector3.UnitX, DoubleVector3.UnitY, -DoubleVector3.UnitY, DoubleVector3.UnitZ})
+        {
+            foreach (var up in new[] {direction, -direction, default})
+            {
+                var rotation = Quaternion.LookRotation(direction, up);
+
+                rotation.Length().Should().BeApproximately(1, 1e-5f);
+                ShouldBeNear(DoubleVector3.Transform(DoubleVector3.UnitZ, rotation), direction);
+            }
+        }
+    }
+
+    [Fact]
+    public void LookRotation_ZeroDirection_Throws()
+        => FluentActions.Invoking(() => Quaternion.LookRotation(default, DoubleVector3.UnitY)).Should().Throw<ArgumentException>();
+
+    private static void ShouldBeNear(DoubleVector3 actual, DoubleVector3 expected)
+        => (actual - expected).Length().Should().BeLessThan(1e-5, because: $"{actual} should be near {expected}");
+
+    [Fact]
     public void AdjustReference_AppliesReferenceFrameRotationToVector()
     {
         var vector = DoubleVector3.UnitX;

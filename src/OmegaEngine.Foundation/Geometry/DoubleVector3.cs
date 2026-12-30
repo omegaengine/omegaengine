@@ -201,6 +201,19 @@ public struct DoubleVector3 : IEquatable<DoubleVector3>
         return length == 0 ? this : new(X / length, Y / length, Z / length);
     }
 
+    /// <summary>
+    /// The length up to which a vector is considered too short to have a meaningful direction.
+    /// </summary>
+    internal const double DirectionTolerance = 1e-9;
+
+    /// <summary>
+    /// Returns a copy of the vector scaled to a length of 1; <c>null</c> if the vector is too short to have a meaningful direction.
+    /// </summary>
+    /// <param name="tolerance">The length up to which the vector is considered too short. This is an absolute value, so choose it to match the scale of the vector.</param>
+    [Pure]
+    public readonly DoubleVector3? TryNormalize(double tolerance = DirectionTolerance)
+        => Length() > tolerance ? Normalize() : null;
+
     /// <inheritdoc/>
     public readonly override string ToString() => $"({X}, {Y}, {Z})";
 
