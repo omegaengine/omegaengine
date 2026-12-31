@@ -311,7 +311,6 @@ public class PositionableRenderableTest : EngineTestBase
         parent.Children.Add(center);
         parent.Children.Add(offCenter);
 
-        // The pulled-in scaling is cached per ancestor, so check it follows the camera
         foreach (float radius in new[] {5_000f, 10_000f})
         {
             var camera = new ArcballCamera {Radius = radius, FarClip = DistantFarClip, Size = new Size(800, 600)};

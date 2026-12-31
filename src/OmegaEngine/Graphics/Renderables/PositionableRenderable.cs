@@ -344,7 +344,6 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     {
         _physicalTransformDirty = true;
         _renderTransformDirty = true;
-        _distanceCompressionCache = null; // Measured to the subtree bounds in floating space
         unchecked { _transformVersion++; }
     }
 
@@ -686,7 +685,6 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
         _subtreeCullable = cullable;
         _entitySubtreeSphere = cullable ? sphere : null;
         _entitySubtreeBoundsDirty = false;
-        _distanceCompressionCache = null; // Measured to the subtree bounds
     }
 
     /// <summary>
@@ -819,30 +817,15 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
     private const double DistanceCompressionFarClipMargin = 0.99;
 
     /// <summary>
-    /// The last result of <see cref="GetOwnDistanceCompressionScaling"/> for a body with <see cref="Children"/>, shared by all its descendants it pulls in.
-    /// </summary>
-    private (DoubleVector3 cameraPosition, float farClip, float maxDistance, double scaling)? _distanceCompressionCache;
-
-    /// <summary>
     /// Determines how much distance compression scales this body's subtree around the <paramref name="camera"/>, when this body is the root of the hierarchy.
     /// </summary>
     /// <param name="camera">The camera to scale around.</param>
     /// <param name="maxDistance">The <see cref="Scene.DistanceCompressionStart"/>.</param>
     private double GetOwnDistanceCompressionScaling(Camera camera, float maxDistance)
     {
-        // A leaf is measured by itself only, so there is nothing to share with descendants. Its billboarding also depends on the camera's orientation, not just its position.
-        bool cacheable = ChildCollection.Count != 0;
-        if (cacheable)
-        {
-            // May recalculate the subtree bounds and thereby invalidate the cache
-            EnsureEntitySubtreeBounds();
-            if (_distanceCompressionCache is {} cache && cache.cameraPosition == camera.Position && cache.farClip == camera.FarClip && cache.maxDistance == maxDistance)
-                return cache.scaling;
-        }
-
         // The subtree's bounds; a leaf's own bounds with minimum screen size scaling and billboarding; else the body's own without camera effects; else just its position
-        var sphere = (cacheable ? SubtreeBoundingSphere : null)
-                  ?? BoundingSphere?.Transform(cacheable ? PhysicalTransform : ApplyLeafEffects(PhysicalTransform))
+        var sphere = (ChildCollection.Count != 0 ? SubtreeBoundingSphere : null)
+                  ?? BoundingSphere?.Transform(ApplyLeafEffects(PhysicalTransform))
                   ?? new BoundingSphere(this.ApplyFloatingOriginTo(WorldPosition), radius: 0);
 
         double centerDistance = Vector3.Distance(sphere.Center, this.ApplyFloatingOriginTo(camera.Position));
@@ -857,7 +840,6 @@ public abstract class PositionableRenderable : Renderable, IFloatingOriginAware
         double farSideDistance = centerDistance + sphere.Radius;
         if (farSideDistance * scaling > farLimit) scaling = farLimit / farSideDistance;
 
-        if (cacheable) _distanceCompressionCache = (camera.Position, camera.FarClip, maxDistance, scaling);
         return scaling;
     }
 
