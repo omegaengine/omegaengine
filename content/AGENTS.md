@@ -24,3 +24,9 @@ Assets are loaded at runtime; the Editor and game both read from this directory.
   - `Terrain/`: terrain surface textures.
   - `Water/` *(NuGet)*: water surface textures.
   - `Shaders/` *(NuGet)*: textures sampled by shaders.
+- `Music/`: music tracks; `list.txt` assigns them to themes (`<file>|<theme>,<theme>,...`), which the game plays by name via `MusicManager`. `test-*` files are for unit tests.
+- `Sounds/`: sound effects.
+
+## Reading and writing content from code
+
+A tool or harness must call `XmlStorageConfig.Apply()` (`OmegaEngine.Foundation.Storage`) once, before it loads or saves any content XML, and must go through `XmlStorage` or, for maps, `XmlZipStorage` (as `LoadAll()` and `Universe.FromContent()` do) rather than a plain `XmlSerializer`. Otherwise the `X`/`Y`/`Z` attributes of vectors are ignored: every position and other vector silently loads as zero, without any error.

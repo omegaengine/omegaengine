@@ -65,15 +65,19 @@ The engine requires a graphics card with Shader Model 3.0 support. Every GPU wit
 
 ## Source structure
 
-| Path                        | Description                                                          |
-| --------------------------- | -------------------------------------------------------------------- |
-| `\build.ps1`                | A script that compiles the entire project                            |
-| `\src\`                     | The actual source code in a Visual Studio project                    |
-| `\shaders\`                 | Source code for HLSL shaders                                         |
-| `\templates\`               | Source code for project templates                                    |
-| `\doc\`                     | Files for creating source code documentation                         |
-| `\content\`                 | Game content files (.X files, PNGs, ...)                             |
-| `\artifacts\Debug\`         | The compiled debug binaries (created by `\src\build.ps1 Debug`)      |
-| `\artifacts\Release\`       | The compiled release binaries (created by `\src\build.ps1 Release`)  |
-| `\artifacts\Templates\`     | The packaged templates (created by `\templates\build.ps1`)           |
-| `\artifacts\Documentation\` | The compiled source code documentation (created by `\doc\build.ps1`) |
+- [`src/`](src/README.md): source code of the engine, the frameworks built on it, the sample game and the unit tests
+- [`shaders/`](shaders/): source code for HLSL shaders
+- [`content/`](content/README.md): assets loaded at runtime, partly bundled in the `OmegaEngine` NuGet package, the rest for the sample game
+- [`templates/`](templates/README.md): project templates for `dotnet new`
+- [`doc/`](doc/): source of the [documentation site](https://docs.omegaengine.de/)
+- [`feeds/`](feeds/): templates for the sample game's 0install feeds
+
+## Building
+
+Install the [.NET SDK](https://dotnet.microsoft.com/download) (see [`global.json`](global.json) for the version) and run [`src/build.ps1`](src/build.ps1). This produces a Release build of the engine and the sample game. The NuGet packages are placed in `artifacts/Release/`, the sample game and its editor in `artifacts/Release/net472/`. On Linux, [`src/build.sh`](src/build.sh) produces the same Windows binaries.
+
+Run [`src/test.ps1`](src/test.ps1) to execute unit tests against that Release build. Make sure to run `src/build.ps1` first, otherwise you may run stale tests. The tests and the sample game need the native dependencies listed under [First steps](#first-steps).
+
+For a Debug build in `artifacts/Debug/`, run `dotnet build src/OmegaEngine.slnx` or build the solution in your IDE.
+
+[`build.ps1`](build.ps1) in the root runs the Release build and the tests, and then also packages the project templates (to `artifacts/Release/`, requires `nuget` in your `PATH`), builds the documentation (to `artifacts/Documentation/`) and builds the 0install feeds (in `feeds/`).
