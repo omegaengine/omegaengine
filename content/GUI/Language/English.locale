@@ -54,6 +54,7 @@
   <entry key="Return">Return</entry>
   <entry key="Save">Save</entry>
   <entry key="SaveDone">Game saved!</entry>
+  <entry key="SaveFailed">The game could not be saved. Please try another name.</entry>
   <entry key="SavegameSaved">The current game state was saved.</entry>
   <entry key="SaveMapSure">Do you really want to save the map?</entry>
   <entry key="Sepia">Sepia effect</entry>

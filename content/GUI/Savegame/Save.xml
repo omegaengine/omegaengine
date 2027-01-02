@@ -6,9 +6,13 @@
   <CaptionText>[Save]</CaptionText>
   <CaptionHeight>30</CaptionHeight>
   <OnShow>function save(name)
-  Savegames:Save(name)
-  msgbox('[SaveDone]')
-  return_to_menu()
+  if Savegames:TrySave(name) then
+    msgbox('[SaveDone]')
+    return_to_menu()
+  else
+    -- Stays open, so that the player can try again
+    msgbox('[SaveFailed]')
+  end
 end
 
 SavegameNames.Items:AddMany(Savegames:GetNames())
@@ -28,7 +32,7 @@ OK.Enabled = true</OnSelection>
     <Location X="0" Y="176" />
     <Size Width="370" Height="35" />
     <AlignHorizontal>Center</AlignHorizontal>
-    <OnChanged>OK.Enabled = true</OnChanged>
+    <OnChanged>OK.Enabled = SavegameName.Text ~= ""</OnChanged>
   </TextBox>
   <Button Name="OK" Enabled="false" Text="OK" Hotkey="Return">
     <Location X="-90" Y="20" />

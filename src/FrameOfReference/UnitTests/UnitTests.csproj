@@ -14,6 +14,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)'=='net472'">
     <ProjectReference Include="..\Presentation\Presentation.csproj" />
+    <ProjectReference Include="..\Game\Game.csproj" />
   </ItemGroup>
 
 </Project>

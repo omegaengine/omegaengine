@@ -46,14 +46,26 @@ public class Savegames(Game game, Session? session = null, Action? beforeSave = 
     /// <summary>
     /// Saves the currently active session under the specified <paramref name="name"/>.
     /// </summary>
-    /// <exception cref="IOException">A problem occurred while writing the file.</exception>
-    /// <exception cref="UnauthorizedAccessException">Write access to the file is not permitted.</exception>
+    /// <returns><c>false</c> if the savegame could not be written, or if the name has no usable characters or is that of the auto-resume slot.</returns>
     [UsedImplicitly]
-    public void Save(string name)
+    public bool TrySave(string? name)
     {
-        if (string.IsNullOrEmpty(name) || session == null) return;
+        string fileName = ToFileName(name ?? "");
+        if (session == null || string.IsNullOrWhiteSpace(fileName) || StringUtils.EqualsIgnoreCase(fileName, ResumeName)) return false;
+
         beforeSave?.Invoke();
-        session.Save(GetPath(name));
+        try
+        {
+            session.Save(GetPath(fileName));
+            return true;
+        }
+        #region Error handling
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException) // Not supported: device names such as "NUL"
+        {
+            Log.Error($"Failed to write savegame '{fileName}'", ex);
+            return false;
+        }
+        #endregion
     }
 
     /// <summary>
@@ -142,5 +154,8 @@ public class Savegames(Game game, Session? session = null, Action? beforeSave = 
     }
 
     private static string GetPath(string name)
-        => Locations.GetSaveDataPath(Constants.AppName, isFile: true, name.RemoveCharacters(Path.GetInvalidFileNameChars()) + Constants.SavegameFileExt);
+        => Locations.GetSaveDataPath(Constants.AppName, isFile: true, ToFileName(name) + Constants.SavegameFileExt);
+
+    private static string ToFileName(string name)
+        => name.RemoveCharacters(Path.GetInvalidFileNameChars());
 }
