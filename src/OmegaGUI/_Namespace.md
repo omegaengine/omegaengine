@@ -88,6 +88,13 @@ var button = new Button
 
 When a `Lua` instance is passed to <xref:OmegaGUI.DialogPresenter>, all named controls in the dialog are automatically registered as Lua variables using their `Name` property. The presenter itself is also available as `Me`. Event properties such as `OnClick` specify Lua code strings that are executed in this context when the event fires.
 
+### Hotkeys
+
+Buttons, check boxes, radio buttons and drop-down lists have an optional <xref:OmegaGUI.Model.ButtonBase.Hotkey> that substitutes a mouse click. For a drop-down list, it selects the next entry instead. Hotkeys depend only on whether a control is enabled, not on whether it is visible:
+
+- To bind a key without showing anything for it, use a button with `Visible="false"`.
+- When hiding a control that has a hotkey, also disable it. Otherwise, the key still triggers it.
+
 ### Passing state to a dialog
 
 Since each dialog has its own Lua instance, they do not share any variables. To hand state to a dialog, pass it as the `args` argument. It is available to the dialog's scripts as the global `Args` (or `Me.Args`) from the very first `OnShow` onwards:
