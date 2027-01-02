@@ -134,7 +134,7 @@ LoadDialog("Settings", {Modal = true, Location = Me.Render.Location})</OnChanged
   </CheckBox>
   <Label Name="MouseSensitivityLabel" Text="[MouseSensitivity]">
     <Location X="525" Y="65" />
-    <Size Width="100" Height="20" />
+    <Size Width="180" Height="20" />
   </Label>
   <Slider Name="MouseSensitivity">
     <Location X="525" Y="85" />
@@ -187,14 +187,14 @@ Me.Render.Location = location_backup</OnChanged>
   </DropdownList>
   <CheckBox Name="VSync" Text="VSync">
     <Location X="290" Y="220" />
-    <Size Width="130" Height="20" />
+    <Size Width="95" Height="20" />
     <OnChanged>location_backup = Me.Render.Location
 Settings.Display.VSync = VSync.Checked
 Me.Render.Location = location_backup</OnChanged>
   </CheckBox>
   <Label Name="FieldOfViewLabel" Text="[FieldOfView]">
     <Location X="525" Y="203" />
-    <Size Width="120" Height="20" />
+    <Size Width="140" Height="20" />
   </Label>
   <Slider Name="FieldOfView">
     <Location X="525" Y="223" />
@@ -265,7 +265,7 @@ end</OnChanged>
   </DropdownList>
   <Label Name="GammaLabel" Text="Gamma">
     <Location X="525" Y="384" />
-    <Size Width="120" Height="20" />
+    <Size Width="140" Height="20" />
   </Label>
   <Slider Name="Gamma">
     <Location X="525" Y="404" />
