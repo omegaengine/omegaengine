@@ -40,6 +40,7 @@
   <entry key="Off">Aus</entry>
   <entry key="OK">OK</entry>
   <entry key="On">An</entry>
+  <entry key="OverwriteSavegameSure">Sind Sie sicher dass Sie diesen Spielstand überschreiben möchten?</entry>
   <entry key="ParticleSystemQuality">Partikelsystem Qualität</entry>
   <entry key="PlayMusic">Musik abspielen</entry>
   <entry key="PostScreenEffects">Post-Screen Effekte</entry>

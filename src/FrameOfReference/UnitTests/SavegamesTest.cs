@@ -83,6 +83,31 @@ public class SavegamesTest
     }
 
     [Fact]
+    public void DetectsExistingSavegame()
+    {
+        using var dir = new SaveDir();
+        _savegames.Exists("What?").Should().BeFalse();
+
+        _savegames.TrySave("What?").Should().BeTrue();
+
+        _savegames.Exists("What?").Should().BeTrue();
+        _savegames.Exists("What").Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("???")]
+    [InlineData("Resume")]
+    public void DoesNotReportUnusableNamesAsExisting(string? name)
+    {
+        using var dir = new SaveDir();
+        File.WriteAllText(dir.PathOf("Resume"), "");
+
+        _savegames.Exists(name).Should().BeFalse();
+    }
+
+    [Fact]
     public void ReportsUnwritableFile()
     {
         using var dir = new SaveDir();

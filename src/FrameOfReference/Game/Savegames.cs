@@ -69,6 +69,18 @@ public class Savegames(Game game, Session? session = null, Action? beforeSave = 
     }
 
     /// <summary>
+    /// Whether there already is a user-created savegame that saving under the specified <paramref name="name"/> would overwrite.
+    /// </summary>
+    [UsedImplicitly]
+    public bool Exists(string? name)
+    {
+        string fileName = ToFileName(name ?? "");
+        return !string.IsNullOrWhiteSpace(fileName)
+            && !StringUtils.EqualsIgnoreCase(fileName, ResumeName)
+            && File.Exists(GetPath(fileName));
+    }
+
+    /// <summary>
     /// Saves the currently active session in the auto-resume slot.
     /// </summary>
     /// <exception cref="IOException">A problem occurred while writing the file.</exception>

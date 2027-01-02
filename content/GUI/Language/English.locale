@@ -40,6 +40,7 @@
   <entry key="Off">Off</entry>
   <entry key="OK">OK</entry>
   <entry key="On">On</entry>
+  <entry key="OverwriteSavegameSure">Are you sure you want to overwrite this savegame?</entry>
   <entry key="ParticleSystemQuality">Particle system quality</entry>
   <entry key="PlayMusic">Play music</entry>
   <entry key="PostScreenEffects">Post-screen effects</entry>

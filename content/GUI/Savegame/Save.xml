@@ -5,13 +5,22 @@
   <ColorText A="255" R="255" G="255" B="255" />
   <CaptionText>[Save]</CaptionText>
   <CaptionHeight>30</CaptionHeight>
-  <OnShow>function save(name)
+  <OnShow>local function save_now(name)
   if Savegames:TrySave(name) then
     msgbox('[SaveDone]')
     return_to_menu()
   else
     -- Stays open, so that the player can try again
     msgbox('[SaveFailed]')
+  end
+end
+
+function save(name)
+  -- Ask before replacing an existing savegame
+  if Savegames:Exists(name) then
+    msgbox_yesno('[OverwriteSavegameSure]', function() save_now(name) end)
+  else
+    save_now(name)
   end
 end
 
